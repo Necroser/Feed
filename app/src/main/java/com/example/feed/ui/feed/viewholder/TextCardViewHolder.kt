@@ -1,0 +1,28 @@
+package com.example.feed.ui.feed.viewholder
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import com.example.feed.R
+import com.example.feed.core.base.BaseViewHolder
+import com.example.feed.data.model.FeedItem
+
+class TextCardViewHolder(itemView: View) : BaseViewHolder(itemView) {
+
+    private val tvTitle = itemView.findViewById<TextView>(R.id.tv_title)
+    private val tvContent = itemView.findViewById<TextView>(R.id.tv_content)
+
+    fun bind(item: FeedItem) {
+        tvTitle.text = item.title
+        tvContent.text = item.content
+    }
+
+    companion object {
+        fun create(parent: ViewGroup): TextCardViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_feed_text, parent, false)
+            return TextCardViewHolder(view)
+        }
+    }
+}

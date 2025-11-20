@@ -1,4 +1,6 @@
 package com.example.feed.core.base
 
-class BaseViewModel {
+import androidx.lifecycle.ViewModel
+
+abstract class BaseViewModel : ViewModel() {
 }

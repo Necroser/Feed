@@ -1,4 +1,5 @@
 package com.example.feed.core.base
 
-class BaseActivity {
-}
+import androidx.appcompat.app.AppCompatActivity
+
+abstract class BaseActivity : AppCompatActivity()
