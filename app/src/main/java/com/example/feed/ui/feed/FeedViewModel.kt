@@ -19,7 +19,7 @@ class FeedViewModel : BaseViewModel() {
 
     private fun loadData() {
         viewModelScope.launch {
-            _feedList.value = repository.getFeedList(20)
+            _feedList.value = repository.getTextFromRemote(10)
         }
     }
 }
