@@ -30,4 +30,17 @@ object RemoteProvider {
             )
         }
     }
+
+    suspend fun getImageItems(itemCount: Int): List<FeedItem> {
+        return api.getImages(itemCount).data.map { fakerImage ->
+            FeedItem(
+                id = UUID.randomUUID().toString(),
+                type = FeedItem.TYPE_IMAGE,
+                spanSize = 1,
+                title = fakerImage.title,
+                content = null,
+                imageUrl = fakerImage.url
+            )
+        }
+    }
 }

@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
 import com.example.feed.core.base.BaseActivity
 import com.example.feed.ui.feed.adapter.FeedAdapter
+import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 
@@ -21,6 +22,8 @@ class FeedActivity : BaseActivity() {
         setContentView(R.layout.activity_feed)
 
         CardRegistry.register(TextCardDelegate())
+        CardRegistry.register(ImageCardDelegate())
+
         val recyclerView = findViewById<RecyclerView>(R.id.feed_recycler_view)
         val layoutManager = GridLayoutManager(this, 2)
         recyclerView.layoutManager = layoutManager
