@@ -9,17 +9,41 @@ import com.example.feed.data.repository.FeedRepository
 import kotlinx.coroutines.launch
 
 class FeedViewModel : BaseViewModel() {
+
+    companion object {
+        const val PAGE_SIZE = 10
+    }
     private val repository = FeedRepository()
     private val _feedList = MutableLiveData<List<FeedItem>>()
-    val feedList: LiveData<List<FeedItem>> = _feedList
+    val feedList = _feedList
+
+    private val _isLoadingMore  = MutableLiveData(false)
+    val isLoadingMore = _isLoadingMore
+
+    private val _scrollToTopEvent = MutableLiveData<Unit>()
+    val scrollToTopEvent: LiveData<Unit> = _scrollToTopEvent
+
 
     init {
-        loadData()
+        loadInitial()
     }
 
-    private fun loadData() {
+    private fun loadInitial() {
         viewModelScope.launch {
-            _feedList.value = repository.getRandomFromRemote(10)
+            _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+            _scrollToTopEvent.value = Unit
         }
+    }
+
+    fun loadMore() {
+        if (_isLoadingMore.value == true) return
+        _isLoadingMore.value = true
+
+        viewModelScope.launch {
+            val newItems = repository.getRandomFromRemote(PAGE_SIZE)
+            _feedList.value = (_feedList.value ?: emptyList()) + newItems
+            _isLoadingMore.value = false
+        }
+
     }
 }

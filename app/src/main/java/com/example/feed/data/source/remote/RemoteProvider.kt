@@ -23,7 +23,7 @@ object RemoteProvider {
             FeedItem(
                 id = UUID.randomUUID().toString(),
                 type = FeedItem.TYPE_TEXT,
-                spanSize = 1,
+                spanSize = (1..2).random(),
                 title = fakerText.title,
                 content = fakerText.content,
                 imageUrl = null
@@ -36,10 +36,10 @@ object RemoteProvider {
             FeedItem(
                 id = UUID.randomUUID().toString(),
                 type = FeedItem.TYPE_IMAGE,
-                spanSize = 1,
+                spanSize = (1..2).random(),
                 title = fakerImage.title,
                 content = null,
-                imageUrl = fakerImage.url
+                imageUrl = "https://picsum.photos/id/${(0..100).random()}/640/300"
             )
         }
     }

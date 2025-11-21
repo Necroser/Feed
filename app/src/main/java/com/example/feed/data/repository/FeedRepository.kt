@@ -2,6 +2,9 @@ package com.example.feed.data.repository
 
 import com.example.feed.data.model.FeedItem
 import com.example.feed.data.source.remote.RemoteProvider
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
 
 class FeedRepository {
 
@@ -13,10 +16,11 @@ class FeedRepository {
         return RemoteProvider.getImageItems(itemCount)
     }
 
-    suspend fun getRandomFromRemote(itemCount: Int): List<FeedItem> {
+    suspend fun getRandomFromRemote(itemCount: Int): List<FeedItem> = coroutineScope {
         val textCount = (0..itemCount).random()
         val imageCount = itemCount - textCount
-        return (RemoteProvider.getTextItems(textCount) +
-                RemoteProvider.getImageItems(imageCount)).shuffled()
+        val textItems = async { RemoteProvider.getTextItems(textCount) }
+        val imageItems = async { RemoteProvider.getImageItems(imageCount)}
+        textItems.await() + imageItems.await()
     }
 }

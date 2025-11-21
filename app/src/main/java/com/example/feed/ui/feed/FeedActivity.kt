@@ -1,36 +1,88 @@
 package com.example.feed.ui.feed
 
 import android.os.Bundle
+import android.util.Log
+import androidx.activity.viewModels
+import androidx.core.util.component1
+import androidx.core.util.component2
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
 import com.example.feed.core.base.BaseActivity
+import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
+import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 
 class FeedActivity : BaseActivity() {
 
-    private val viewModel: FeedViewModel by lazy {
-        FeedViewModel()
+    companion object {
+        private const val SPAN_COUNT = 2
+        private const val SPAN_SIZE_FULL = 2
+        private const val SPAN_SIZE_HALF = 1
     }
-    private val adapter: FeedAdapter = FeedAdapter()
+
+    private val viewModel: FeedViewModel by viewModels()
+    private val feedAdapter = FeedAdapter()
+    private val loadMoreAdapter = LoadMoreAdapter()
+    private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
+    private lateinit var recyclerView: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_feed)
 
+        registerCards()
+        initRecyclerView()
+        observeData()
+    }
+
+    private fun registerCards() {
         CardRegistry.register(TextCardDelegate())
         CardRegistry.register(ImageCardDelegate())
+    }
 
-        val recyclerView = findViewById<RecyclerView>(R.id.feed_recycler_view)
-        val layoutManager = GridLayoutManager(this, 2)
+    private fun initRecyclerView() {
+        recyclerView = findViewById(R.id.feed_recycler_view)
+
+        val layoutManager = GridLayoutManager(this, SPAN_COUNT)
         recyclerView.layoutManager = layoutManager
-        recyclerView.adapter = adapter
+        recyclerView.adapter = concatAdapter
+        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(position)
+                return when(adapter) {
+                    is FeedAdapter -> SPAN_SIZE_HALF
+                    is LoadMoreAdapter -> SPAN_SIZE_FULL
+                    else -> SPAN_SIZE_HALF
+                }
 
+            }
+        }
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (viewModel.isLoadingMore.value == true) return
+                val layoutManager = recyclerView.layoutManager as GridLayoutManager
+                val lastPos = layoutManager.findLastVisibleItemPosition()
+                if (lastPos == concatAdapter.itemCount - 2) {
+                    viewModel.loadMore()
+                }
+            }
+        })
+    }
+
+    private fun observeData() {
         viewModel.feedList.observe(this) { feedItems ->
-            adapter.submitList(feedItems)
+            feedAdapter.submitList(feedItems)
+        }
+        viewModel.isLoadingMore.observe(this) { isLoadingMore ->
+            loadMoreAdapter.setLoadingMore(isLoadingMore)
+        }
+        viewModel.scrollToTopEvent.observe(this) {
+            recyclerView.scrollToPosition(0)
         }
     }
 }
