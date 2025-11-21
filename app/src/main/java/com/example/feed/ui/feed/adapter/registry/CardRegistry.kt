@@ -22,9 +22,13 @@ object CardRegistry {
         return delegate.onCreateViewHolder(parent)
     }
 
-    fun bindViewHolder(holder: BaseViewHolder, item: FeedItem) {
+    fun bindViewHolder(holder: BaseViewHolder, item: FeedItem, onLongClick: (FeedItem) -> Unit) {
         val delegate = delegates[item.type]
             ?: throw IllegalArgumentException("No delegate found for type: ${item.type}")
         delegate.onBindViewHolder(holder, item)
+        holder.itemView.setOnLongClickListener {
+            onLongClick(item)
+            true
+        }
     }
 }

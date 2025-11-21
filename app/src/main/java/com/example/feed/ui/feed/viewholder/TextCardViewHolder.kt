@@ -10,19 +10,19 @@ import com.example.feed.data.model.FeedItem
 
 class TextCardViewHolder(itemView: View) : BaseViewHolder(itemView) {
 
-    private val tvTitle = itemView.findViewById<TextView>(R.id.tv_title)
-    private val tvContent = itemView.findViewById<TextView>(R.id.tv_content)
-
-    fun bind(item: FeedItem) {
-        tvTitle.text = item.title
-        tvContent.text = item.content
-    }
-
     companion object {
         fun create(parent: ViewGroup): TextCardViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_feed_text, parent, false)
             return TextCardViewHolder(view)
         }
+    }
+
+    private val tvTitle = itemView.findViewById<TextView>(R.id.tv_title)
+    private val tvContent = itemView.findViewById<TextView>(R.id.tv_content)
+
+    override fun bind(item: FeedItem) {
+        tvTitle.text = item.title
+        tvContent.text = item.content
     }
 }
