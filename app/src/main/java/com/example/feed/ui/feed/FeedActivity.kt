@@ -17,6 +17,7 @@ import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
+import com.google.android.material.snackbar.Snackbar
 
 class FeedActivity : BaseActivity() {
 
@@ -104,6 +105,9 @@ class FeedActivity : BaseActivity() {
         viewModel.isRefreshing.observe(this) { isRefreshing ->
             refreshLayout.isRefreshing = isRefreshing
         }
+        viewModel.errorEvent.observe(this) {
+            onLoadFail()
+        }
     }
 
     private fun showDeleteDialog(item: FeedItem) {
@@ -117,6 +121,17 @@ class FeedActivity : BaseActivity() {
                 viewModel.deleteItem(item)
                 dialog.dismiss()
             })
+            .show()
+    }
+
+    private fun onLoadFail() {
+        AlertDialog.Builder(this)
+            .setTitle("ERROR")
+            .setMessage("Failed to load.")
+            .setPositiveButton("Confirm") { dialog, _ ->
+                dialog.dismiss()
+                finish()
+            }
             .show()
     }
 }

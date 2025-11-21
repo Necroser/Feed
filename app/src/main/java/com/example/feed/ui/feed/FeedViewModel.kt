@@ -23,13 +23,21 @@ class FeedViewModel : BaseViewModel() {
     private val _isRefreshing = MutableLiveData(false)
     val isRefreshing = _isRefreshing
 
+    private val _errorEvent = MutableLiveData<Unit>()
+    val errorEvent = _errorEvent
+
+
     init {
         loadInitial()
     }
 
     fun loadInitial() {
         viewModelScope.launch {
-            _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+            try {
+                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+            } catch (e: Exception) {
+                _errorEvent.value = Unit
+            }
         }
     }
 
@@ -38,9 +46,14 @@ class FeedViewModel : BaseViewModel() {
         _isLoadingMore.value = true
 
         viewModelScope.launch {
-            val newItems = repository.getRandomFromRemote(PAGE_SIZE)
-            _feedList.value = (_feedList.value ?: emptyList()) + newItems
-            _isLoadingMore.value = false
+            try {
+                val newItems = repository.getRandomFromRemote(PAGE_SIZE)
+                _feedList.value = (_feedList.value ?: emptyList()) + newItems
+            } catch (e: Exception) {
+                _errorEvent.value = Unit
+            } finally {
+                _isLoadingMore.value = false
+            }
         }
     }
 
@@ -50,8 +63,13 @@ class FeedViewModel : BaseViewModel() {
 
     fun refresh() {
         viewModelScope.launch {
-            _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
-            _isRefreshing.value = false
+            try {
+                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+            } catch (e: Exception) {
+                _errorEvent.value = Unit
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 }
