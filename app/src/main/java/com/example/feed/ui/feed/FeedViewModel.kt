@@ -1,6 +1,5 @@
 package com.example.feed.ui.feed
 
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.feed.core.base.BaseViewModel
@@ -13,25 +12,24 @@ class FeedViewModel : BaseViewModel() {
     companion object {
         const val PAGE_SIZE = 10
     }
+
     private val repository = FeedRepository()
     private val _feedList = MutableLiveData<List<FeedItem>>()
     val feedList = _feedList
 
-    private val _isLoadingMore  = MutableLiveData(false)
+    private val _isLoadingMore = MutableLiveData(false)
     val isLoadingMore = _isLoadingMore
 
-    private val _scrollToTopEvent = MutableLiveData<Unit>()
-    val scrollToTopEvent: LiveData<Unit> = _scrollToTopEvent
-
+    private val _isRefreshing = MutableLiveData(false)
+    val isRefreshing = _isRefreshing
 
     init {
         loadInitial()
     }
 
-    private fun loadInitial() {
+    fun loadInitial() {
         viewModelScope.launch {
             _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
-            _scrollToTopEvent.value = Unit
         }
     }
 
@@ -48,5 +46,12 @@ class FeedViewModel : BaseViewModel() {
 
     fun deleteItem(item: FeedItem) {
         _feedList.value = _feedList.value?.filter { it.id != item.id }
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+            _isRefreshing.value = false
+        }
     }
 }

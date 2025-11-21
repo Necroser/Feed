@@ -6,8 +6,8 @@ import com.example.feed.core.base.BaseViewHolder
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 
-class FeedAdapter(private val onLongClick: (FeedItem) -> Unit)
-    : ListAdapter<FeedItem, BaseViewHolder>(FeedDiffCallback()) {
+class FeedAdapter(private val onLongClick: (FeedItem) -> Unit) :
+    ListAdapter<FeedItem, BaseViewHolder>(FeedDiffCallback()) {
 
     override fun getItemViewType(position: Int): Int {
         return getItem(position).type

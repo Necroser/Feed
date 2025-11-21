@@ -8,6 +8,7 @@ import androidx.core.util.component2
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.feed.R
 import com.example.feed.core.base.BaseActivity
 import com.example.feed.data.model.FeedItem
@@ -30,12 +31,15 @@ class FeedActivity : BaseActivity() {
     private val loadMoreAdapter = LoadMoreAdapter()
     private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
+    private lateinit var refreshLayout: SwipeRefreshLayout
+    private var scrollToTop = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_feed)
 
         registerCards()
+        initSwipeRefreshLayout()
         initRecyclerView()
         observeData()
     }
@@ -43,6 +47,17 @@ class FeedActivity : BaseActivity() {
     private fun registerCards() {
         CardRegistry.register(TextCardDelegate())
         CardRegistry.register(ImageCardDelegate())
+    }
+
+    private fun initSwipeRefreshLayout() {
+        refreshLayout = findViewById(R.id.refreshLayout)
+        refreshLayout.setColorSchemeResources(com.google.android.material.R.color.design_default_color_primary)
+        refreshLayout.setOnRefreshListener {
+            scrollToTop = true
+            viewModel.isRefreshing.value = true
+            viewModel.refresh()
+        }
+
     }
 
     private fun initRecyclerView() {
@@ -54,7 +69,7 @@ class FeedActivity : BaseActivity() {
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
                 val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(position)
-                return when(adapter) {
+                return when (adapter) {
                     is FeedAdapter -> adapter.currentList[position].spanSize
                     is LoadMoreAdapter -> SPAN_SIZE_FULL
                     else -> SPAN_SIZE_HALF
@@ -76,13 +91,18 @@ class FeedActivity : BaseActivity() {
 
     private fun observeData() {
         viewModel.feedList.observe(this) { feedItems ->
-            feedAdapter.submitList(feedItems)
+            feedAdapter.submitList(feedItems) {
+                if (scrollToTop) {
+                    recyclerView.scrollToPosition(0)
+                    scrollToTop = false
+                }
+            }
         }
         viewModel.isLoadingMore.observe(this) { isLoadingMore ->
             loadMoreAdapter.setLoadingMore(isLoadingMore)
         }
-        viewModel.scrollToTopEvent.observe(this) {
-            recyclerView.scrollToPosition(0)
+        viewModel.isRefreshing.observe(this) { isRefreshing ->
+            refreshLayout.isRefreshing = isRefreshing
         }
     }
 
@@ -90,7 +110,7 @@ class FeedActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle("NOTE")
             .setMessage("Are you sure you want to delete this item?")
-            .setNegativeButton("No", {dialog, _ ->
+            .setNegativeButton("No", { dialog, _ ->
                 dialog.dismiss()
             })
             .setPositiveButton("Yes", { dialog, _ ->

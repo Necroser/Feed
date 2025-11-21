@@ -20,7 +20,7 @@ class FeedRepository {
         val textCount = (0..itemCount).random()
         val imageCount = itemCount - textCount
         val textItems = async { RemoteProvider.getTextItems(textCount) }
-        val imageItems = async { RemoteProvider.getImageItems(imageCount)}
+        val imageItems = async { RemoteProvider.getImageItems(imageCount) }
         textItems.await() + imageItems.await()
     }
 }
