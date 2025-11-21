@@ -55,7 +55,7 @@ class FeedActivity : BaseActivity() {
             override fun getSpanSize(position: Int): Int {
                 val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(position)
                 return when(adapter) {
-                    is FeedAdapter -> SPAN_SIZE_HALF
+                    is FeedAdapter -> adapter.currentList[position].spanSize
                     is LoadMoreAdapter -> SPAN_SIZE_FULL
                     else -> SPAN_SIZE_HALF
                 }
