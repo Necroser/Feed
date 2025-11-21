@@ -1,8 +1,8 @@
 package com.example.feed.ui.feed
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.core.util.component1
 import androidx.core.util.component2
 import androidx.recyclerview.widget.ConcatAdapter
@@ -26,7 +26,7 @@ class FeedActivity : BaseActivity() {
     }
 
     private val viewModel: FeedViewModel by viewModels()
-    private val feedAdapter = FeedAdapter()
+    private val feedAdapter = FeedAdapter { showDeleteDialog(it) }
     private val loadMoreAdapter = LoadMoreAdapter()
     private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
@@ -84,5 +84,19 @@ class FeedActivity : BaseActivity() {
         viewModel.scrollToTopEvent.observe(this) {
             recyclerView.scrollToPosition(0)
         }
+    }
+
+    private fun showDeleteDialog(item: FeedItem) {
+        AlertDialog.Builder(this)
+            .setTitle("NOTE")
+            .setMessage("Are you sure you want to delete this item?")
+            .setNegativeButton("No", {dialog, _ ->
+                dialog.dismiss()
+            })
+            .setPositiveButton("Yes", { dialog, _ ->
+                viewModel.deleteItem(item)
+                dialog.dismiss()
+            })
+            .show()
     }
 }

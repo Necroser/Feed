@@ -44,6 +44,9 @@ class FeedViewModel : BaseViewModel() {
             _feedList.value = (_feedList.value ?: emptyList()) + newItems
             _isLoadingMore.value = false
         }
+    }
 
+    fun deleteItem(item: FeedItem) {
+        _feedList.value = _feedList.value?.filter { it.id != item.id }
     }
 }
