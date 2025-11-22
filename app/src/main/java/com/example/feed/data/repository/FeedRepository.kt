@@ -1,12 +1,18 @@
 package com.example.feed.data.repository
 
 import com.example.feed.data.model.FeedItem
+import com.example.feed.data.source.local.MockService
 import com.example.feed.data.source.remote.RemoteProvider
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 
 
 class FeedRepository {
+
+    companion object {
+        const val MOCK_DELAY = 1000L
+    }
 
     suspend fun getTextFromRemote(itemCount: Int): List<FeedItem> {
         return RemoteProvider.getTextItems(itemCount)
@@ -22,5 +28,12 @@ class FeedRepository {
         val textItems = async { RemoteProvider.getTextItems(textCount) }
         val imageItems = async { RemoteProvider.getImageItems(imageCount) }
         textItems.await() + imageItems.await()
+    }
+
+    suspend fun getRandomFromMock(itemCount: Int): List<FeedItem> {
+        delay(MOCK_DELAY)
+        val textCount = (0..itemCount).random()
+        val imageCount = itemCount - textCount
+        return MockService.getTextItems(textCount) + MockService.getImageItems(imageCount)
     }
 }
