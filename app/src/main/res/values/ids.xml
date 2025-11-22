@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--  used for exposure manager  -->
+    <item name="id_exposure_manager" type="id" />
+</resources>

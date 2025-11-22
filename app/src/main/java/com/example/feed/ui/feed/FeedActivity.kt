@@ -1,6 +1,7 @@
 package com.example.feed.ui.feed
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.util.component1
@@ -10,14 +11,17 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.feed.R
+import com.example.feed.core.addOnExposeListener
 import com.example.feed.core.base.BaseActivity
+import com.example.feed.core.excludeWhenDetectExposure
+import com.example.feed.core.exposure.OnExposeListener
+import com.example.feed.core.resetExposureState
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
 import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
-import com.google.android.material.snackbar.Snackbar
 
 class FeedActivity : BaseActivity() {
 
@@ -88,6 +92,25 @@ class FeedActivity : BaseActivity() {
                 }
             }
         })
+        recyclerView.addOnExposeListener(object : OnExposeListener {
+            val tag = "ExposureEventTest"
+            override fun onExpose(position: Int) {
+                Log.d(tag, "position: $position exposed")
+            }
+
+            override fun onHalfExpose(position: Int) {
+                Log.d(tag, "position: $position half exposed")
+            }
+
+            override fun onFullExpose(position: Int) {
+                Log.d(tag, "position: $position fully exposed")
+            }
+
+            override fun onDisappear(position: Int) {
+                Log.d(tag, "position: $position disappear")
+            }
+        })
+        recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
     }
 
     private fun observeData() {
@@ -104,6 +127,7 @@ class FeedActivity : BaseActivity() {
         }
         viewModel.isRefreshing.observe(this) { isRefreshing ->
             refreshLayout.isRefreshing = isRefreshing
+            recyclerView.resetExposureState()
         }
         viewModel.errorEvent.observe(this) {
             onLoadFail()
