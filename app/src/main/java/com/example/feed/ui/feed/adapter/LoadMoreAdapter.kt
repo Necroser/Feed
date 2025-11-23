@@ -14,7 +14,7 @@ class LoadMoreAdapter : RecyclerView.Adapter<LoadMoreAdapter.ViewHolder>() {
     }
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val loadingIndicator: LoadingIndicator = itemView.findViewById(R.id.loadingIndicator)
+        val loadingIndicator: LoadingIndicator = itemView.findViewById(R.id.loading_indicator)
     }
 
     private var _isLoadingMore = false

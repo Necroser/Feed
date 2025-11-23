@@ -22,6 +22,7 @@ import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class FeedActivity : BaseActivity() {
 
@@ -46,7 +47,15 @@ class FeedActivity : BaseActivity() {
         registerCards()
         initSwipeRefreshLayout()
         initRecyclerView()
+        initFab()
         observeData()
+    }
+
+    private fun initFab() {
+        findViewById<FloatingActionButton>(R.id.fab).setOnClickListener {
+                feedAdapter.isDebugMode = !feedAdapter.isDebugMode
+                feedAdapter.notifyDataSetChanged()
+            }
     }
 
     private fun registerCards() {
