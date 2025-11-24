@@ -10,10 +10,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.core.base.BaseViewHolder
 
+/**
+ * Manager for exposure events
+ */
 class ExposureManager : RecyclerView.OnScrollListener() {
-    /**
-     * Manager for exposure events
-     */
+
 
     companion object {
         const val ON_EXPOSE = 0
@@ -26,8 +27,7 @@ class ExposureManager : RecyclerView.OnScrollListener() {
     private val excludedAdapters: MutableSet<Class<out RecyclerView.Adapter<*>>> = mutableSetOf()
 
 
-    private val stateCache = mutableMapOf<Int, MutableSet<Int>>()
-    private var lastVisiblePositions = mutableSetOf<Int>()
+    private val stateCache = mutableMapOf<Int, Int>()
 
     fun addOnExposeListener(listener: OnExposeListener) {
         mListeners.add(listener)
@@ -47,7 +47,6 @@ class ExposureManager : RecyclerView.OnScrollListener() {
 
     fun resetState() {
         stateCache.clear()
-        lastVisiblePositions.clear()
     }
 
     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -69,33 +68,35 @@ class ExposureManager : RecyclerView.OnScrollListener() {
             if (!shouldTrack(pos, recyclerView)) {
                 continue
             }
-            currentPositions.add(pos)
             val itemView = layoutManager.findViewByPosition(pos) ?: continue
-            val events = stateCache.getOrPut(pos) { mutableSetOf() }
             val ratio = calcVisibleRatio(itemView)
-            if (ratio >= 0.99f && !events.contains(ON_FULL_EXPOSE)) {
-                events.add(ON_FULL_EXPOSE)
-                doEvent(pos, ON_FULL_EXPOSE)
+            val state = stateCache[pos]
+            if (ratio >= 0.99f) {
+                if (state == null || state != ON_FULL_EXPOSE) {
+                    stateCache[pos] = ON_FULL_EXPOSE
+                    doEvent(pos, ON_FULL_EXPOSE)
+                }
+            } else if (ratio >= 0.5f) {
+                if (state == null || state != ON_HALF_EXPOSE) {
+                    stateCache[pos] = ON_HALF_EXPOSE
+                    doEvent(pos, ON_HALF_EXPOSE)
+                }
+            } else if (ratio > 0.0f) {
+                if (state == null || state != ON_EXPOSE) {
+                    stateCache[pos] = ON_EXPOSE
+                    doEvent(pos, ON_EXPOSE)
+                }
             }
-            if (ratio >= 0.5f && !events.contains(ON_HALF_EXPOSE)) {
-                events.add(ON_HALF_EXPOSE)
-                doEvent(pos, ON_HALF_EXPOSE)
-            }
-            if (ratio >= 0.0f && !events.contains(ON_EXPOSE)) {
-                events.add(ON_EXPOSE)
-                doEvent(pos, ON_EXPOSE)
-            }
-            setDebug(itemView, recyclerView, events)
+            setDebug(pos, itemView, recyclerView, stateCache[pos]!!)
+            currentPositions.add(pos)
         }
 
         // do disappear event
-        val disappearedPositions = lastVisiblePositions - currentPositions
+        val disappearedPositions = stateCache.keys - (firstPos..lastPos).toSet()
         for (pos in disappearedPositions) {
             stateCache.remove(pos)
             doEvent(pos, ON_DISAPPEAR)
         }
-        lastVisiblePositions.clear()
-        lastVisiblePositions.addAll(currentPositions)
     }
 
     private fun shouldTrack(pos: Int, recyclerView: RecyclerView): Boolean {
@@ -140,7 +141,7 @@ class ExposureManager : RecyclerView.OnScrollListener() {
         }
     }
 
-    private fun setDebug(itemView: View, recyclerView: RecyclerView, events: Set<Int>) {
+    private fun setDebug(pos: Int, itemView: View, recyclerView: RecyclerView, event: Int) {
         val viewTop = itemView.top
         val viewBottom = itemView.bottom
         val parentHeight = recyclerView.height
@@ -151,12 +152,16 @@ class ExposureManager : RecyclerView.OnScrollListener() {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         }
         val viewHolder = recyclerView.findContainingViewHolder(itemView) as BaseViewHolder
-        if (events.contains(ON_FULL_EXPOSE)) {
-            viewHolder.setDebugInfo("Fully Exposed")
-        } else if (events.contains(ON_HALF_EXPOSE)) {
-            viewHolder.setDebugInfo("Half Exposed")
-        } else if (events.contains(ON_EXPOSE)) {
-            viewHolder.setDebugInfo("Exposed")
+        when (event) {
+            ON_FULL_EXPOSE -> {
+                viewHolder.setDebugInfo("${pos}: Fully Exposed")
+            }
+            ON_HALF_EXPOSE -> {
+                viewHolder.setDebugInfo("${pos}: Half Exposed")
+            }
+            ON_EXPOSE -> {
+                viewHolder.setDebugInfo("${pos}: Exposed")
+            }
         }
         viewHolder.setTextGravity(gravity)
     }
