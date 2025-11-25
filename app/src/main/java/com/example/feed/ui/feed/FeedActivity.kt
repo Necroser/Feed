@@ -24,6 +24,9 @@ import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
+/**
+ * Activity to show feed items.
+ */
 class FeedActivity : BaseActivity() {
 
     companion object {
