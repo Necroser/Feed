@@ -29,4 +29,19 @@ object MockService {
             ))
         }
     }
+
+    fun getVideoItems(itemCount: Int): List<FeedItem> = mutableListOf<FeedItem>().apply {
+        repeat(itemCount) {
+            this.add(
+                FeedItem(
+                    id = UUID.randomUUID().toString(),
+                    type = FeedItem.TYPE_VIDEO,
+                    spanSize = 2,
+                    title = "Video Title",
+                    content = "This is a video".repeat(5),
+                    videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                )
+            )
+        }
+    }
 }

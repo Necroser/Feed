@@ -15,13 +15,15 @@ import java.io.Serializable
 data class FeedItem(
     val id: String,
     val type: Int,
-    val spanSize: Int,
-    val title: String?,
-    val content: String?,
-    val imageUrl: String?
+    val spanSize: Int = 1,
+    val title: String,
+    val content: String? = null,
+    val imageUrl: String? = null,
+    val videoUrl: String? = null
 ) : Serializable {
     companion object {
         const val TYPE_TEXT = 0
         const val TYPE_IMAGE = 1
+        const val TYPE_VIDEO = 2
     }
 }

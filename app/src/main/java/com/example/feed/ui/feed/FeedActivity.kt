@@ -21,6 +21,7 @@ import com.example.feed.ui.feed.adapter.FeedAdapter
 import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
+import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
@@ -64,6 +65,7 @@ class FeedActivity : BaseActivity() {
     private fun registerCards() {
         CardRegistry.register(TextCardDelegate())
         CardRegistry.register(ImageCardDelegate())
+        CardRegistry.register(VideoCardDelegate())
     }
 
     private fun initSwipeRefreshLayout() {
