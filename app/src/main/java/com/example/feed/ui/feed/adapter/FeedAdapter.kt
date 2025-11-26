@@ -9,6 +9,8 @@ import com.example.feed.ui.feed.adapter.registry.CardRegistry
 class FeedAdapter(private val onLongClick: (FeedItem) -> Unit) :
     ListAdapter<FeedItem, BaseViewHolder>(FeedDiffCallback()) {
 
+    var isDebugMode = false
+
     override fun getItemViewType(position: Int): Int {
         return getItem(position).type
     }
@@ -19,6 +21,7 @@ class FeedAdapter(private val onLongClick: (FeedItem) -> Unit) :
 
     override fun onBindViewHolder(holder: BaseViewHolder, position: Int) {
         CardRegistry.bindViewHolder(holder, getItem(position), onLongClick)
+        holder.setDebugMode(isDebugMode)
     }
 
 }

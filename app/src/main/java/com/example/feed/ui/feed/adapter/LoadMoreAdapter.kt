@@ -10,11 +10,11 @@ import com.google.android.material.loadingindicator.LoadingIndicator
 class LoadMoreAdapter : RecyclerView.Adapter<LoadMoreAdapter.ViewHolder>() {
 
     companion object {
-        const val LOAD_MORE_VIEW_TYPE = 999
+        const val LOAD_MORE_VIEW_TYPE = -1
     }
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val loadingIndicator: LoadingIndicator = itemView.findViewById(R.id.loadingIndicator)
+        val loadingIndicator: LoadingIndicator = itemView.findViewById(R.id.loading_indicator)
     }
 
     private var _isLoadingMore = false
