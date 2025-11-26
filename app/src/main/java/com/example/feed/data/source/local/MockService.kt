@@ -1,6 +1,8 @@
 package com.example.feed.data.source.local
 
+import com.example.feed.app.FeedApplication
 import com.example.feed.data.model.FeedItem
+import org.json.JSONArray
 import java.util.UUID
 
 object MockService {
@@ -31,17 +33,28 @@ object MockService {
     }
 
     fun getVideoItems(itemCount: Int): List<FeedItem> = mutableListOf<FeedItem>().apply {
-        repeat(itemCount) {
-            this.add(
-                FeedItem(
-                    id = UUID.randomUUID().toString(),
-                    type = FeedItem.TYPE_VIDEO,
-                    spanSize = 2,
-                    title = "Video Title",
-                    content = "This is a video".repeat(5),
-                    videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-                )
-            )
+        val jsonData = FeedApplication.context.assets.open("videos.json")
+            .bufferedReader()
+            .use { it.readText() }
+        val videoList = getVideoFromJSON(jsonData)
+        return List(itemCount) { videoList.random() }
+    }
+
+    private fun getVideoFromJSON(jsonData: String): List<FeedItem> {
+        val jsonArray = JSONArray(jsonData)
+        val result = mutableListOf<FeedItem>()
+        for (i in 0 until jsonArray.length()) {
+            val jsonObject = jsonArray.getJSONObject(i)
+            result.add(FeedItem(
+                id = UUID.randomUUID().toString(),
+                type = FeedItem.TYPE_VIDEO,
+                spanSize = 2,
+                title = jsonObject.getString("title"),
+                content = jsonObject.getString("description"),
+                videoUrl = jsonObject.getString("videoUrl")
+            ))
         }
+
+        return result
     }
 }

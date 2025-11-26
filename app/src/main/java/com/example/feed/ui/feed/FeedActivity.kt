@@ -11,11 +11,12 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.feed.R
-import com.example.feed.core.addOnExposeListener
+import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.base.BaseActivity
-import com.example.feed.core.excludeWhenDetectExposure
+import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.OnExposeListener
-import com.example.feed.core.resetExposureState
+import com.example.feed.core.exposure.resetExposureState
+import com.example.feed.core.video.enableAutoPlay
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
 import com.example.feed.ui.feed.adapter.LoadMoreAdapter
@@ -125,6 +126,8 @@ class FeedActivity : BaseActivity() {
             }
         })
         recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
+
+        recyclerView.enableAutoPlay()
     }
 
     private fun observeData() {

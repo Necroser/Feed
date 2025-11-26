@@ -1,9 +1,7 @@
-package com.example.feed.core
+package com.example.feed.core.exposure
 
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
-import com.example.feed.core.exposure.ExposureManager
-import com.example.feed.core.exposure.OnExposeListener
 
 /**
  * add listener for exposure events
