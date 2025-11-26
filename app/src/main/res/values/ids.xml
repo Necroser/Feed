@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--  used for exposure manager  -->
+    <!--  used for ExposureManger  -->
     <item name="id_exposure_manager" type="id" />
+    <!--  used for VideoAutoPlayManager  -->
+    <item name="id_auto_play_manager" type="id" />
 </resources>

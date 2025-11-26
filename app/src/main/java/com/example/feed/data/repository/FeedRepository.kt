@@ -30,6 +30,11 @@ class FeedRepository {
         textItems.await() + imageItems.await()
     }
 
+    suspend fun getVideoFromMock(itemCount: Int): List<FeedItem> {
+        delay(MOCK_DELAY)
+        return MockService.getVideoItems(itemCount)
+    }
+
     suspend fun getRandomFromMock(itemCount: Int): List<FeedItem> {
         delay(MOCK_DELAY)
         val textCount = (0..itemCount).random()
