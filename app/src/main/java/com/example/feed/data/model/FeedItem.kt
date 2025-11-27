@@ -26,4 +26,6 @@ data class FeedItem(
         const val TYPE_IMAGE = 1
         const val TYPE_VIDEO = 2
     }
+
+    fun toEntity() = FeedEntity(id, type, spanSize, title, content, imageUrl, videoUrl)
 }
