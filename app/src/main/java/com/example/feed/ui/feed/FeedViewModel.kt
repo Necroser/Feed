@@ -34,7 +34,7 @@ class FeedViewModel : BaseViewModel() {
     fun loadInitial() {
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getVideoFromMock(PAGE_SIZE)
+                _feedList.value = repository.getFeedList(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
@@ -48,7 +48,7 @@ class FeedViewModel : BaseViewModel() {
 
         viewModelScope.launch {
             try {
-                val newItems = repository.getVideoFromMock(PAGE_SIZE)
+                val newItems = repository.getFeedList(PAGE_SIZE)
                 _feedList.value = (_feedList.value ?: emptyList()) + newItems
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -66,7 +66,7 @@ class FeedViewModel : BaseViewModel() {
     fun refresh() {
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getVideoFromMock(PAGE_SIZE)
+                _feedList.value = repository.getFeedList(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
