@@ -2,6 +2,7 @@ package com.example.feed.ui.feed
 
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.util.component1
@@ -27,7 +28,7 @@ import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import java.net.URL
+import com.google.android.material.loadingindicator.LoadingIndicator
 
 /**
  * Activity to show feed items.
@@ -46,12 +47,15 @@ class FeedActivity : BaseActivity() {
     private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
     private lateinit var refreshLayout: SwipeRefreshLayout
+    private lateinit var fab: FloatingActionButton
+    private lateinit var loadingIndicator: LoadingIndicator
     private var scrollToTop = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_feed)
 
+        initViews()
         registerCards()
         initSwipeRefreshLayout()
         initRecyclerView()
@@ -59,11 +63,18 @@ class FeedActivity : BaseActivity() {
         observeData()
     }
 
+    private fun initViews() {
+        recyclerView = findViewById(R.id.feed_recycler_view)
+        fab = findViewById(R.id.fab)
+        refreshLayout = findViewById(R.id.refreshLayout)
+        loadingIndicator = findViewById(R.id.loading_indicator)
+    }
+
     private fun initFab() {
-        findViewById<FloatingActionButton>(R.id.fab).setOnClickListener {
-                feedAdapter.isDebugMode = !feedAdapter.isDebugMode
-                feedAdapter.notifyDataSetChanged()
-            }
+        fab.setOnClickListener {
+            feedAdapter.isDebugMode = !feedAdapter.isDebugMode
+            feedAdapter.notifyDataSetChanged()
+        }
     }
 
     private fun registerCards() {
@@ -73,7 +84,6 @@ class FeedActivity : BaseActivity() {
     }
 
     private fun initSwipeRefreshLayout() {
-        refreshLayout = findViewById(R.id.refreshLayout)
         refreshLayout.setColorSchemeResources(com.google.android.material.R.color.design_default_color_primary)
         refreshLayout.setOnRefreshListener {
             scrollToTop = true
@@ -84,8 +94,6 @@ class FeedActivity : BaseActivity() {
     }
 
     private fun initRecyclerView() {
-        recyclerView = findViewById(R.id.feed_recycler_view)
-
         val layoutManager = GridLayoutManager(this, SPAN_COUNT)
         recyclerView.layoutManager = layoutManager
         recyclerView.adapter = concatAdapter
@@ -146,6 +154,18 @@ class FeedActivity : BaseActivity() {
     }
 
     private fun observeData() {
+        viewModel.isInitialLoading.observe(this) { isLoading ->
+            if (isLoading) {
+                recyclerView.visibility = View.INVISIBLE
+                fab.visibility = View.INVISIBLE
+                loadingIndicator.visibility = View.VISIBLE
+            } else {
+                recyclerView.visibility = View.VISIBLE
+                fab.visibility = View.VISIBLE
+                loadingIndicator.visibility = View.GONE
+            }
+
+        }
         viewModel.feedList.observe(this) { feedItems ->
             feedAdapter.submitList(feedItems) {
                 if (scrollToTop) {
