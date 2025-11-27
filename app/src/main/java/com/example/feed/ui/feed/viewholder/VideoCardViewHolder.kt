@@ -8,6 +8,7 @@ import android.widget.VideoView
 import androidx.core.net.toUri
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
+import com.example.feed.core.video.VideoDownloader
 import com.example.feed.core.video.VideoPlayable
 import com.example.feed.data.model.FeedItem
 
@@ -28,7 +29,13 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
     override fun bind(item: FeedItem) {
         tvTitle.text = item.title
         tvDescription.text = item.content
-        player.setVideoURI(item.videoUrl?.toUri())
+        item.videoUrl?.let { url ->
+            if (VideoDownloader.isCached(url)) {
+                player.setVideoPath(VideoDownloader.getCacheFile(url).path)
+            } else {
+                player.setVideoURI(item.videoUrl.toUri())
+            }
+        }
     }
 
     override fun play() {
