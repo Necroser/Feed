@@ -16,6 +16,8 @@ import com.example.feed.core.base.BaseActivity
 import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.resetExposureState
+import com.example.feed.core.performance.clearPreloadCache
+import com.example.feed.core.performance.enablePreload
 import com.example.feed.core.video.enableAutoPlay
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
@@ -25,6 +27,7 @@ import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import java.net.URL
 
 /**
  * Activity to show feed items.
@@ -126,8 +129,20 @@ class FeedActivity : BaseActivity() {
             }
         })
         recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
-
         recyclerView.enableAutoPlay()
+        recyclerView.enablePreload(
+            context = this,
+            getImageUrl = { if (it in feedAdapter.currentList.indices) {
+                feedAdapter.currentList[it].imageUrl
+            } else {
+                null
+            }},
+            getVideoUrl = { if (it in feedAdapter.currentList.indices) {
+                feedAdapter.currentList[it].videoUrl
+            } else {
+                null
+            }}
+        )
     }
 
     private fun observeData() {
@@ -144,6 +159,7 @@ class FeedActivity : BaseActivity() {
         }
         viewModel.isRefreshing.observe(this) { isRefreshing ->
             refreshLayout.isRefreshing = isRefreshing
+            recyclerView.clearPreloadCache()
             recyclerView.resetExposureState()
         }
         viewModel.errorEvent.observe(this) {
