@@ -4,6 +4,8 @@
     <item name="id_exposure_manager" type="id" />
     <!--  used for VideoAutoPlayManager  -->
     <item name="id_auto_play_manager" type="id" />
-    <!--  used for PreloadManager  -->
-    <item name="id_preload_manager" type="id" />
+    <!--  used for FeedPreloadManager  -->
+    <item name="id_feed_preload" type="id" />
+    <!--  used for CardPreload  -->
+    <item name="id_card_preload" type="id" />
 </resources>

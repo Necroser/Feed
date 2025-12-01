@@ -17,8 +17,11 @@ import com.example.feed.core.base.BaseActivity
 import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.resetExposureState
+import com.example.feed.core.performance.LayoutPreloadManager
+import com.example.feed.core.performance.clearCardPreload
 import com.example.feed.core.performance.clearPreloadCache
 import com.example.feed.core.performance.enablePreload
+import com.example.feed.core.performance.preloadCard
 import com.example.feed.core.video.enableAutoPlay
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
@@ -39,6 +42,8 @@ class FeedActivity : BaseActivity() {
         private const val SPAN_COUNT = 2
         private const val SPAN_SIZE_FULL = 2
         private const val SPAN_SIZE_HALF = 1
+
+        private const val PRELOAD_COUNT = 10
     }
 
     private val viewModel: FeedViewModel by viewModels()
@@ -61,6 +66,11 @@ class FeedActivity : BaseActivity() {
         initRecyclerView()
         initFab()
         observeData()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        recyclerView.clearCardPreload()
     }
 
     private fun initViews() {
@@ -151,6 +161,11 @@ class FeedActivity : BaseActivity() {
                 null
             }}
         )
+        recyclerView.preloadCard(this) {
+            preload(R.layout.item_feed_text, PRELOAD_COUNT, recyclerView)
+            preload(R.layout.item_feed_image, PRELOAD_COUNT, recyclerView)
+            preload(R.layout.item_feed_video, PRELOAD_COUNT, recyclerView)
+        }
     }
 
     private fun observeData() {

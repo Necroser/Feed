@@ -5,16 +5,23 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
+import com.example.feed.core.performance.LayoutPreloadManager
+import com.example.feed.core.performance.inflate
 import com.example.feed.data.model.FeedItem
 
 class ImageCardViewHolder(itemView: View) : BaseViewHolder(itemView) {
 
     companion object {
-        fun create(parent: ViewGroup): ImageCardViewHolder {
-            val view = LayoutInflater.from(parent.context)
+        fun create(parent: ViewGroup, recyclerView: RecyclerView?): ImageCardViewHolder {
+            var view: View? = null
+            if (recyclerView != null) {
+                view = recyclerView.inflate(R.layout.item_feed_image, parent)
+            }
+            view = view ?: LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_feed_image, parent, false)
             return ImageCardViewHolder(view)
         }
