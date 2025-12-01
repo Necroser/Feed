@@ -166,6 +166,15 @@ class FeedActivity : BaseActivity() {
             preload(R.layout.item_feed_image, PRELOAD_COUNT, recyclerView)
             preload(R.layout.item_feed_video, PRELOAD_COUNT, recyclerView)
         }
+        concatAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                checkLoadMore()
+            }
+
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+                checkLoadMore()
+            }
+        })
     }
 
     private fun observeData() {
@@ -229,5 +238,15 @@ class FeedActivity : BaseActivity() {
                 finish()
             }
             .show()
+    }
+
+    private fun checkLoadMore() {
+        if (viewModel.isLoadingMore.value == true) {
+            return
+        }
+
+        if (recyclerView.canScrollVertically(1)) {
+            viewModel.loadMore()
+        }
     }
 }
