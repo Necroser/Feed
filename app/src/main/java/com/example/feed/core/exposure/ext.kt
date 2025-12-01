@@ -2,18 +2,22 @@ package com.example.feed.core.exposure
 
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
+import com.example.feed.data.model.FeedItem
+
+/**
+ * init exposure manager
+ */
+fun RecyclerView.initExposureManager(itemFetcher: (Int) -> FeedItem) {
+    val manager = ExposureManager(this, itemFetcher)
+    manager.attach()
+    setTag(R.id.id_exposure_manager, manager)
+}
 
 /**
  * add listener for exposure events
  */
 fun RecyclerView.addOnExposeListener(listener: OnExposeListener) {
-    if (getTag(R.id.id_exposure_manager) == null) {
-        val manager = ExposureManager(this)
-        manager.attach()
-        setTag(R.id.id_exposure_manager, manager)
-    }
-    val exposureManager = getTag(R.id.id_exposure_manager) as ExposureManager
-    exposureManager.addOnExposeListener(listener)
+    (getTag(R.id.id_exposure_manager) as? ExposureManager)?.addOnExposeListener(listener)
 }
 
 /**

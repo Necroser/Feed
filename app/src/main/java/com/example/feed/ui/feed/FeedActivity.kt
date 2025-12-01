@@ -15,6 +15,7 @@ import com.example.feed.core.base.BaseActivity
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.exposure.excludeWhenDetectExposure
+import com.example.feed.core.exposure.initExposureManager
 import com.example.feed.core.exposure.resetExposureState
 import com.example.feed.core.performance.clearCardPreload
 import com.example.feed.core.performance.clearPreloadCache
@@ -128,22 +129,30 @@ class FeedActivity : BaseActivity() {
                 }
             }
         })
+        recyclerView.initExposureManager { pos ->
+            val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(pos)
+            if (adapter is FeedAdapter) {
+                adapter.currentList[pos]
+            } else {
+                FeedItem("", 0, 0, "")
+            }
+        }
         recyclerView.addOnExposeListener(object : OnExposeListener {
             val tag = "ExposureEventTest"
-            override fun onExpose(position: Int) {
-                Log.d(tag, "position: $position exposed")
+            override fun onExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} exposed")
             }
 
-            override fun onHalfExpose(position: Int) {
-                Log.d(tag, "position: $position half exposed")
+            override fun onHalfExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} half exposed")
             }
 
-            override fun onFullExpose(position: Int) {
-                Log.d(tag, "position: $position fully exposed")
+            override fun onFullExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} fully exposed")
             }
 
-            override fun onDisappear(position: Int) {
-                Log.d(tag, "position: $position disappear")
+            override fun onDisappear(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} disappear")
             }
         })
         recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
@@ -175,6 +184,7 @@ class FeedActivity : BaseActivity() {
                 checkLoadMore()
             }
         })
+
     }
 
     private fun observeData() {
