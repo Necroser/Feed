@@ -5,11 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
-import com.example.feed.core.performance.LayoutPreloadManager
 import com.example.feed.core.performance.inflate
 import com.example.feed.data.model.FeedItem
 
@@ -19,7 +19,23 @@ class ImageCardViewHolder(itemView: View) : BaseViewHolder(itemView) {
         fun create(parent: ViewGroup, recyclerView: RecyclerView?): ImageCardViewHolder {
             var view: View? = null
             if (recyclerView != null) {
-                view = recyclerView.inflate(R.layout.item_feed_image, parent)
+                view = recyclerView.inflate(R.layout.item_feed_image, parent) {
+                    val layoutParams = if (this.layoutParams != null) {
+                        (((this as CardView).layoutParams) as ViewGroup.MarginLayoutParams).apply {
+                            width = ViewGroup.LayoutParams.MATCH_PARENT
+                            height = resources.getDimensionPixelSize(R.dimen.card_height)
+                        }
+                    } else {
+                        ViewGroup.MarginLayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            resources.getDimensionPixelSize(R.dimen.card_height)
+                        )
+                    }
+                    layoutParams.setMargins(4, 4, 4, 4)
+                    this.layoutParams = layoutParams
+                    (this as CardView).radius = resources.getDimension(R.dimen.card_corner_radius)
+                    elevation = resources.getDimension(R.dimen.card_elevation)
+                }
             }
             view = view ?: LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_feed_image, parent, false)

@@ -1,5 +1,7 @@
 package com.example.feed.core.exposure
 
+import com.example.feed.data.model.FeedItem
+
 /**
  * Listener for exposure events.
  */
@@ -9,20 +11,20 @@ interface OnExposeListener {
     /**
      * Called when the item is exposed.
      */
-    fun onExpose(position: Int) {}
+    fun onExpose(item: FeedItem) {}
 
     /**
      * Called when the item is half exposed.
      */
-    fun onHalfExpose(position: Int) {}
+    fun onHalfExpose(item: FeedItem) {}
 
     /**
      * Called when the item is fully exposed.
      */
-    fun onFullExpose(position: Int) {}
+    fun onFullExpose(item: FeedItem) {}
 
     /**
      * Called when the item is no longer exposed.
      */
-    fun onDisappear(position: Int) {}
+    fun onDisappear(item: FeedItem) {}
 }

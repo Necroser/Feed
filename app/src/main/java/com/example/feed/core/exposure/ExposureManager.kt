@@ -9,12 +9,15 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.core.base.BaseViewHolder
+import com.example.feed.data.model.FeedItem
 
 /**
  * Manager for exposure events
  */
-class ExposureManager : RecyclerView.OnScrollListener() {
-
+class ExposureManager(
+    val recyclerView: RecyclerView,
+    private val itemFetcher: (Int) -> FeedItem
+) : RecyclerView.OnScrollListener() {
 
     companion object {
         const val ON_EXPOSE = 0
@@ -25,9 +28,24 @@ class ExposureManager : RecyclerView.OnScrollListener() {
 
     private val mListeners = mutableListOf<OnExposeListener>()
     private val excludedAdapters: MutableSet<Class<out RecyclerView.Adapter<*>>> = mutableSetOf()
+    private var lastPositions = setOf<Int>()
 
+    private val dataObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            triggerDetect()
+        }
 
-    private val stateCache = mutableMapOf<Int, Int>()
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            triggerDetect()
+        }
+    }
+
+    private val stateCache = mutableMapOf<String, Int>()
+
+    fun attach() {
+        recyclerView.addOnScrollListener(this)
+        recyclerView.adapter?.registerAdapterDataObserver(dataObserver)
+    }
 
     fun addOnExposeListener(listener: OnExposeListener) {
         mListeners.add(listener)
@@ -50,10 +68,16 @@ class ExposureManager : RecyclerView.OnScrollListener() {
     }
 
     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-        detectExposure(recyclerView)
+        triggerDetect()
     }
 
-    private fun detectExposure(recyclerView: RecyclerView) {
+    private fun triggerDetect() {
+        recyclerView.post {
+            detectExposure()
+        }
+    }
+
+    private fun detectExposure() {
         val layoutManager = recyclerView.layoutManager as LinearLayoutManager
         val firstPos = layoutManager.findFirstVisibleItemPosition()
         val lastPos = layoutManager.findLastVisibleItemPosition()
@@ -70,32 +94,37 @@ class ExposureManager : RecyclerView.OnScrollListener() {
             }
             val itemView = layoutManager.findViewByPosition(pos) ?: continue
             val ratio = calcVisibleRatio(itemView)
-            val state = stateCache[pos]
+            val item = itemFetcher(pos)
+            val state = stateCache[item.id]
             if (ratio >= 0.99f) {
                 if (state == null || state != ON_FULL_EXPOSE) {
-                    stateCache[pos] = ON_FULL_EXPOSE
-                    doEvent(pos, ON_FULL_EXPOSE)
+                    stateCache[item.id] = ON_FULL_EXPOSE
+                    doEvent(item, ON_FULL_EXPOSE)
                 }
             } else if (ratio >= 0.5f) {
                 if (state == null || state != ON_HALF_EXPOSE) {
-                    stateCache[pos] = ON_HALF_EXPOSE
-                    doEvent(pos, ON_HALF_EXPOSE)
+                    stateCache[item.id] = ON_HALF_EXPOSE
+                    doEvent(item, ON_HALF_EXPOSE)
                 }
             } else if (ratio > 0.0f) {
                 if (state == null || state != ON_EXPOSE) {
-                    stateCache[pos] = ON_EXPOSE
-                    doEvent(pos, ON_EXPOSE)
+                    stateCache[item.id] = ON_EXPOSE
+                    doEvent(item, ON_EXPOSE)
                 }
             }
-            setDebug(pos, itemView, recyclerView, stateCache[pos]!!)
+            stateCache[item.id]?.let {
+                setDebug(pos, itemView, recyclerView, it)
+            }
             currentPositions.add(pos)
         }
 
         // do disappear event
-        val disappearedPositions = stateCache.keys - (firstPos..lastPos).toSet()
+        val disappearedPositions = lastPositions - currentPositions
+        lastPositions = currentPositions
         for (pos in disappearedPositions) {
-            stateCache.remove(pos)
-            doEvent(pos, ON_DISAPPEAR)
+            val item = itemFetcher(pos)
+            stateCache.remove(item.id)
+            doEvent(item, ON_DISAPPEAR)
         }
     }
 
@@ -113,29 +142,29 @@ class ExposureManager : RecyclerView.OnScrollListener() {
         return visibleRect.height().toFloat() / view.height
     }
 
-    private fun doEvent(position: Int, event: Int) {
+    private fun doEvent(item: FeedItem, event: Int) {
         when (event) {
             ON_EXPOSE -> {
                 for (listener in mListeners) {
-                    listener.onExpose(position)
+                    listener.onExpose(item)
                 }
             }
 
             ON_HALF_EXPOSE -> {
                 for (listener in mListeners) {
-                    listener.onHalfExpose(position)
+                    listener.onHalfExpose(item)
                 }
             }
 
             ON_FULL_EXPOSE -> {
                 for (listener in mListeners) {
-                    listener.onFullExpose(position)
+                    listener.onFullExpose(item)
                 }
             }
 
             ON_DISAPPEAR -> {
                 for (listener in mListeners) {
-                    listener.onDisappear(position)
+                    listener.onDisappear(item)
                 }
             }
         }
@@ -151,7 +180,8 @@ class ExposureManager : RecyclerView.OnScrollListener() {
         } else if (viewBottom > parentHeight) {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         }
-        val viewHolder = recyclerView.findContainingViewHolder(itemView) as BaseViewHolder
+        val viewHolder = recyclerView.findContainingViewHolder(itemView)
+        if (viewHolder !is BaseViewHolder) return
         when (event) {
             ON_FULL_EXPOSE -> {
                 viewHolder.setDebugInfo("${pos}: Fully Exposed")

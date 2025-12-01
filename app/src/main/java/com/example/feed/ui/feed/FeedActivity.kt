@@ -10,14 +10,13 @@ import androidx.core.util.component2
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.feed.R
-import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.base.BaseActivity
-import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.OnExposeListener
+import com.example.feed.core.exposure.addOnExposeListener
+import com.example.feed.core.exposure.excludeWhenDetectExposure
+import com.example.feed.core.exposure.initExposureManager
 import com.example.feed.core.exposure.resetExposureState
-import com.example.feed.core.performance.LayoutPreloadManager
 import com.example.feed.core.performance.clearCardPreload
 import com.example.feed.core.performance.clearPreloadCache
 import com.example.feed.core.performance.enablePreload
@@ -32,6 +31,8 @@ import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.loadingindicator.LoadingIndicator
+import com.scwang.smart.refresh.header.ClassicsHeader
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 /**
  * Activity to show feed items.
@@ -51,7 +52,7 @@ class FeedActivity : BaseActivity() {
     private val loadMoreAdapter = LoadMoreAdapter()
     private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
-    private lateinit var refreshLayout: SwipeRefreshLayout
+    private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var fab: FloatingActionButton
     private lateinit var loadingIndicator: LoadingIndicator
     private var scrollToTop = true
@@ -94,13 +95,13 @@ class FeedActivity : BaseActivity() {
     }
 
     private fun initSwipeRefreshLayout() {
-        refreshLayout.setColorSchemeResources(com.google.android.material.R.color.design_default_color_primary)
         refreshLayout.setOnRefreshListener {
             scrollToTop = true
             viewModel.isRefreshing.value = true
             viewModel.refresh()
         }
-
+        val header = findViewById<ClassicsHeader>(R.id.header)
+        header.setEnableLastTime(false)
     }
 
     private fun initRecyclerView() {
@@ -128,22 +129,30 @@ class FeedActivity : BaseActivity() {
                 }
             }
         })
+        recyclerView.initExposureManager { pos ->
+            val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(pos)
+            if (adapter is FeedAdapter) {
+                adapter.currentList[pos]
+            } else {
+                FeedItem("", 0, 0, "")
+            }
+        }
         recyclerView.addOnExposeListener(object : OnExposeListener {
             val tag = "ExposureEventTest"
-            override fun onExpose(position: Int) {
-                Log.d(tag, "position: $position exposed")
+            override fun onExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} exposed")
             }
 
-            override fun onHalfExpose(position: Int) {
-                Log.d(tag, "position: $position half exposed")
+            override fun onHalfExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} half exposed")
             }
 
-            override fun onFullExpose(position: Int) {
-                Log.d(tag, "position: $position fully exposed")
+            override fun onFullExpose(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} fully exposed")
             }
 
-            override fun onDisappear(position: Int) {
-                Log.d(tag, "position: $position disappear")
+            override fun onDisappear(item: FeedItem) {
+                Log.d(tag, "item: ${item.id} disappear")
             }
         })
         recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
@@ -166,6 +175,16 @@ class FeedActivity : BaseActivity() {
             preload(R.layout.item_feed_image, PRELOAD_COUNT, recyclerView)
             preload(R.layout.item_feed_video, PRELOAD_COUNT, recyclerView)
         }
+        concatAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                checkLoadMore()
+            }
+
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+                checkLoadMore()
+            }
+        })
+
     }
 
     private fun observeData() {
@@ -193,7 +212,11 @@ class FeedActivity : BaseActivity() {
             loadMoreAdapter.setLoadingMore(isLoadingMore)
         }
         viewModel.isRefreshing.observe(this) { isRefreshing ->
-            refreshLayout.isRefreshing = isRefreshing
+            if (isRefreshing) {
+                refreshLayout.autoRefresh()
+            } else {
+                refreshLayout.finishRefresh()
+            }
             recyclerView.clearPreloadCache()
             recyclerView.resetExposureState()
         }
@@ -225,5 +248,15 @@ class FeedActivity : BaseActivity() {
                 finish()
             }
             .show()
+    }
+
+    private fun checkLoadMore() {
+        if (viewModel.isLoadingMore.value == true) {
+            return
+        }
+
+        if (recyclerView.canScrollVertically(1)) {
+            viewModel.loadMore()
+        }
     }
 }
