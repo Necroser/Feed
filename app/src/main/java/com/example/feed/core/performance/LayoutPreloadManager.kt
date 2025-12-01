@@ -37,10 +37,10 @@ class LayoutPreloadManager(val context: Context) {
         }
     }
 
-    fun inflate(layoutId: Int, root: ViewGroup): View {
+    fun inflate(layoutId: Int, root: ViewGroup, block: View.() -> Unit = {}): View {
         val list = viewPool[layoutId]
         if (list != null && list.isNotEmpty()) {
-            return list.poll()!!
+            return list.poll()!!.apply(block)
         }
         return LayoutInflater.from(context).inflate(layoutId, root, false)
     }

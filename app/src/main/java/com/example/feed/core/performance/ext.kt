@@ -50,9 +50,9 @@ fun RecyclerView.clearCardPreload() {
     }
 }
 
-fun RecyclerView.inflate(layoutId: Int, root: ViewGroup): View? {
+fun RecyclerView.inflate(layoutId: Int, root: ViewGroup, block: View.() -> Unit = {}): View? {
     getTag(R.id.id_card_preload)?.let {
-        return (it as LayoutPreloadManager).inflate(layoutId, root)
+        return (it as LayoutPreloadManager).inflate(layoutId, root, block)
     }
     return null
 }

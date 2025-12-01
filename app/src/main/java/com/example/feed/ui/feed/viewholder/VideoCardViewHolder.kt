@@ -5,11 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.VideoView
+import androidx.cardview.widget.CardView
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
-import com.example.feed.core.performance.LayoutPreloadManager
 import com.example.feed.core.performance.inflate
 import com.example.feed.core.video.VideoDownloader
 import com.example.feed.core.video.VideoPlayable
@@ -21,7 +21,23 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
         fun create(parent: ViewGroup, recyclerView: RecyclerView?): VideoCardViewHolder {
             var view: View? = null
             if (recyclerView != null) {
-                view = recyclerView.inflate(R.layout.item_feed_video, parent)
+                view = recyclerView.inflate(R.layout.item_feed_video, parent) {
+                    val layoutParams = if (this.layoutParams != null) {
+                        (((this as CardView).layoutParams) as ViewGroup.MarginLayoutParams).apply {
+                            width = ViewGroup.LayoutParams.MATCH_PARENT
+                            resources.getDimensionPixelSize(R.dimen.video_card_height)
+                        }
+                    } else {
+                        ViewGroup.MarginLayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            resources.getDimensionPixelSize(R.dimen.video_card_height)
+                        )
+                    }
+                    layoutParams.setMargins(4, 4, 4, 4)
+                    this.layoutParams = layoutParams
+                    (this as CardView).radius = resources.getDimension(R.dimen.card_corner_radius)
+                    elevation = resources.getDimension(R.dimen.card_elevation)
+                }
             }
             view = view ?: LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_feed_video, parent, false)

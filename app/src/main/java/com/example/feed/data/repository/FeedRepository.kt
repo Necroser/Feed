@@ -29,8 +29,13 @@ class FeedRepository {
     }
 
     suspend fun getRandomFromRemote(itemCount: Int): List<FeedItem> = coroutineScope {
-        val p1 = (0..itemCount).random()
-        val p2 = (0..itemCount).random()
+        var p1 = (0..itemCount).random()
+        var p2 = (0..itemCount).random()
+        if (p1 > p2) {
+            val temp = p1
+            p1 = p2
+            p2 = temp
+        }
         val textCount = p1 - 0
         val imageCount = p2 - p1
         val videoCount = itemCount - p2
@@ -60,7 +65,8 @@ class FeedRepository {
             localDao.insertFeedList(remoteData.map { it.toEntity() })
             return remoteData
         } catch (t: Throwable) {
-            val localData = localDao.getAll().map { it.toItem() }.shuffled()
+            t.printStackTrace()
+            val localData = localDao.getAll().map { it.toItem() }.shuffled().subList(0, itemCount)
             if (localData.isNotEmpty()) {
                 Log.d(TAG, "get items from local cache")
                 return localData

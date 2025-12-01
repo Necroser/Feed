@@ -87,7 +87,9 @@ class ExposureManager : RecyclerView.OnScrollListener() {
                     doEvent(pos, ON_EXPOSE)
                 }
             }
-            setDebug(pos, itemView, recyclerView, stateCache[pos]!!)
+            stateCache[pos]?.let {
+                setDebug(pos, itemView, recyclerView, it)
+            }
             currentPositions.add(pos)
         }
 
