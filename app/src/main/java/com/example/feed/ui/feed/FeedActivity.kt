@@ -10,14 +10,12 @@ import androidx.core.util.component2
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.feed.R
-import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.base.BaseActivity
-import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.OnExposeListener
+import com.example.feed.core.exposure.addOnExposeListener
+import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.resetExposureState
-import com.example.feed.core.performance.LayoutPreloadManager
 import com.example.feed.core.performance.clearCardPreload
 import com.example.feed.core.performance.clearPreloadCache
 import com.example.feed.core.performance.enablePreload
@@ -32,6 +30,8 @@ import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.loadingindicator.LoadingIndicator
+import com.scwang.smart.refresh.header.ClassicsHeader
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 /**
  * Activity to show feed items.
@@ -51,7 +51,7 @@ class FeedActivity : BaseActivity() {
     private val loadMoreAdapter = LoadMoreAdapter()
     private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
-    private lateinit var refreshLayout: SwipeRefreshLayout
+    private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var fab: FloatingActionButton
     private lateinit var loadingIndicator: LoadingIndicator
     private var scrollToTop = true
@@ -94,13 +94,13 @@ class FeedActivity : BaseActivity() {
     }
 
     private fun initSwipeRefreshLayout() {
-        refreshLayout.setColorSchemeResources(com.google.android.material.R.color.design_default_color_primary)
         refreshLayout.setOnRefreshListener {
             scrollToTop = true
             viewModel.isRefreshing.value = true
             viewModel.refresh()
         }
-
+        val header = findViewById<ClassicsHeader>(R.id.header)
+        header.setEnableLastTime(false)
     }
 
     private fun initRecyclerView() {
@@ -193,7 +193,11 @@ class FeedActivity : BaseActivity() {
             loadMoreAdapter.setLoadingMore(isLoadingMore)
         }
         viewModel.isRefreshing.observe(this) { isRefreshing ->
-            refreshLayout.isRefreshing = isRefreshing
+            if (isRefreshing) {
+                refreshLayout.autoRefresh()
+            } else {
+                refreshLayout.finishRefresh()
+            }
             recyclerView.clearPreloadCache()
             recyclerView.resetExposureState()
         }
