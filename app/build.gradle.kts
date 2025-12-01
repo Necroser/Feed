@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.asynclayoutinflater)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

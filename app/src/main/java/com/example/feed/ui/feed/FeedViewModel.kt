@@ -17,6 +17,10 @@ class FeedViewModel : BaseViewModel() {
     private val _feedList = MutableLiveData<List<FeedItem>>()
     val feedList = _feedList
 
+    private val _isInitialLoading = MutableLiveData(false)
+    val isInitialLoading = _isInitialLoading
+
+
     private val _isLoadingMore = MutableLiveData(false)
     val isLoadingMore = _isLoadingMore
 
@@ -32,12 +36,15 @@ class FeedViewModel : BaseViewModel() {
     }
 
     fun loadInitial() {
+        _isInitialLoading.value = true
         viewModelScope.launch {
             try {
                 _feedList.value = repository.getFeedList(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
+            } finally {
+                _isInitialLoading.value = false
             }
         }
     }

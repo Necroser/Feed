@@ -6,16 +6,24 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.VideoView
 import androidx.core.net.toUri
+import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
+import com.example.feed.core.performance.LayoutPreloadManager
+import com.example.feed.core.performance.inflate
+import com.example.feed.core.video.VideoDownloader
 import com.example.feed.core.video.VideoPlayable
 import com.example.feed.data.model.FeedItem
 
 class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlayable {
 
     companion object {
-        fun create(parent: ViewGroup): VideoCardViewHolder {
-            val view = LayoutInflater.from(parent.context)
+        fun create(parent: ViewGroup, recyclerView: RecyclerView?): VideoCardViewHolder {
+            var view: View? = null
+            if (recyclerView != null) {
+                view = recyclerView.inflate(R.layout.item_feed_video, parent)
+            }
+            view = view ?: LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_feed_video, parent, false)
             return VideoCardViewHolder(view)
         }
@@ -28,7 +36,13 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
     override fun bind(item: FeedItem) {
         tvTitle.text = item.title
         tvDescription.text = item.content
-        player.setVideoURI(item.videoUrl?.toUri())
+        item.videoUrl?.let { url ->
+            if (VideoDownloader.isCached(url)) {
+                player.setVideoPath(VideoDownloader.getCacheFile(url).path)
+            } else {
+                player.setVideoURI(item.videoUrl.toUri())
+            }
+        }
     }
 
     override fun play() {

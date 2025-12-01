@@ -1,6 +1,7 @@
 package com.example.feed.ui.feed.adapter.registry
 
 import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.core.base.BaseViewHolder
 import com.example.feed.data.model.FeedItem
 
@@ -16,10 +17,10 @@ object CardRegistry {
         return delegates[viewType]
     }
 
-    fun createViewHolder(parent: ViewGroup, viewType: Int): BaseViewHolder {
+    fun createViewHolder(parent: ViewGroup, viewType: Int, recyclerView: RecyclerView?): BaseViewHolder {
         val delegate = delegates[viewType]
             ?: throw IllegalArgumentException("No delegate found for type: $viewType")
-        return delegate.onCreateViewHolder(parent)
+        return delegate.onCreateViewHolder(parent, recyclerView)
     }
 
     fun bindViewHolder(holder: BaseViewHolder, item: FeedItem, onLongClick: (FeedItem) -> Unit) {
