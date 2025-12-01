@@ -8,8 +8,8 @@ import com.example.feed.R
  */
 fun RecyclerView.addOnExposeListener(listener: OnExposeListener) {
     if (getTag(R.id.id_exposure_manager) == null) {
-        val manager = ExposureManager()
-        addOnScrollListener(manager)
+        val manager = ExposureManager(this)
+        manager.attach()
         setTag(R.id.id_exposure_manager, manager)
     }
     val exposureManager = getTag(R.id.id_exposure_manager) as ExposureManager

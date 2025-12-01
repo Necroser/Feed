@@ -13,8 +13,7 @@ import com.example.feed.core.base.BaseViewHolder
 /**
  * Manager for exposure events
  */
-class ExposureManager : RecyclerView.OnScrollListener() {
-
+class ExposureManager(val recyclerView: RecyclerView) : RecyclerView.OnScrollListener() {
 
     companion object {
         const val ON_EXPOSE = 0
@@ -26,8 +25,22 @@ class ExposureManager : RecyclerView.OnScrollListener() {
     private val mListeners = mutableListOf<OnExposeListener>()
     private val excludedAdapters: MutableSet<Class<out RecyclerView.Adapter<*>>> = mutableSetOf()
 
+    private val dataObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            triggerDetect()
+        }
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            triggerDetect()
+        }
+    }
 
     private val stateCache = mutableMapOf<Int, Int>()
+
+    fun attach() {
+        recyclerView.addOnScrollListener(this)
+        recyclerView.adapter?.registerAdapterDataObserver(dataObserver)
+    }
 
     fun addOnExposeListener(listener: OnExposeListener) {
         mListeners.add(listener)
@@ -50,10 +63,16 @@ class ExposureManager : RecyclerView.OnScrollListener() {
     }
 
     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-        detectExposure(recyclerView)
+        triggerDetect()
     }
 
-    private fun detectExposure(recyclerView: RecyclerView) {
+    private fun triggerDetect() {
+        recyclerView.post {
+            detectExposure()
+        }
+    }
+
+    private fun detectExposure() {
         val layoutManager = recyclerView.layoutManager as LinearLayoutManager
         val firstPos = layoutManager.findFirstVisibleItemPosition()
         val lastPos = layoutManager.findLastVisibleItemPosition()
@@ -153,7 +172,8 @@ class ExposureManager : RecyclerView.OnScrollListener() {
         } else if (viewBottom > parentHeight) {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         }
-        val viewHolder = recyclerView.findContainingViewHolder(itemView) as BaseViewHolder
+        val viewHolder = recyclerView.findContainingViewHolder(itemView)
+        if (viewHolder !is BaseViewHolder) return
         when (event) {
             ON_FULL_EXPOSE -> {
                 viewHolder.setDebugInfo("${pos}: Fully Exposed")
