@@ -4,15 +4,30 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
 
-class VideoAutoPlayManager : RecyclerView.OnScrollListener() {
+class VideoAutoPlayManager(val recyclerView: RecyclerView) : RecyclerView.OnScrollListener() {
 
-    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-            playVideo(recyclerView)
+    fun attach() {
+        recyclerView.addOnScrollListener(this)
+        recyclerView.adapter?.registerAdapterDataObserver(dataObserver)
+    }
+
+    val dataObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            playVideo()
+        }
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            playVideo()
         }
     }
 
-    private fun playVideo(recyclerView: RecyclerView) {
+    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+            playVideo()
+        }
+    }
+
+    private fun playVideo() {
         val layoutManager = recyclerView.layoutManager as LinearLayoutManager
         val firstPos = layoutManager.findFirstVisibleItemPosition()
         val lastPos = layoutManager.findLastVisibleItemPosition()

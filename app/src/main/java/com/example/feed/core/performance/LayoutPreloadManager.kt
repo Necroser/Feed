@@ -19,7 +19,6 @@ class LayoutPreloadManager(val context: Context) {
     private val inflater = AsyncLayoutInflater(context)
 
     /**
-     * @param context: Activity Context
      * @param layoutId: Id of the layout to preload
      * @param count: Number of views to preload
      * @param parent: Parent view to inflate the views
