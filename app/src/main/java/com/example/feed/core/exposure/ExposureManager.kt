@@ -3,9 +3,6 @@ package com.example.feed.core.exposure
 import android.graphics.Rect
 import android.view.Gravity
 import android.view.View
-import androidx.core.util.component1
-import androidx.core.util.component2
-import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.core.base.BaseViewHolder
@@ -27,7 +24,6 @@ class ExposureManager(
     }
 
     private val mListeners = mutableListOf<OnExposeListener>()
-    private val excludedAdapters: MutableSet<Class<out RecyclerView.Adapter<*>>> = mutableSetOf()
     private var lastPositions = setOf<Int>()
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
@@ -59,10 +55,6 @@ class ExposureManager(
         mListeners.clear()
     }
 
-    fun excludeAdapter(adapterClass: Class<out RecyclerView.Adapter<*>>) {
-        excludedAdapters.add(adapterClass)
-    }
-
     fun resetState() {
         stateCache.clear()
     }
@@ -89,9 +81,6 @@ class ExposureManager(
         // do expose event
         val currentPositions = mutableSetOf<Int>()
         for (pos in firstPos..lastPos) {
-            if (!shouldTrack(pos, recyclerView)) {
-                continue
-            }
             val itemView = layoutManager.findViewByPosition(pos) ?: continue
             val ratio = calcVisibleRatio(itemView)
             val item = itemFetcher(pos)
@@ -126,12 +115,6 @@ class ExposureManager(
             stateCache.remove(item.id)
             doEvent(item, ON_DISAPPEAR)
         }
-    }
-
-    private fun shouldTrack(pos: Int, recyclerView: RecyclerView): Boolean {
-        val concat = recyclerView.adapter as? ConcatAdapter ?: return true
-        val (adapter, _) = concat.getWrappedAdapterAndPosition(pos)
-        return excludedAdapters.none { it.isInstance(adapter) }
     }
 
     private fun calcVisibleRatio(view: View): Float {

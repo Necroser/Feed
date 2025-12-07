@@ -1,10 +1,12 @@
 package com.example.feed.ui.feed
 
+import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.feed.core.base.BaseViewModel
 import com.example.feed.data.model.FeedItem
 import com.example.feed.data.repository.FeedRepository
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 import kotlinx.coroutines.launch
 
 class FeedViewModel : BaseViewModel() {
@@ -19,10 +21,6 @@ class FeedViewModel : BaseViewModel() {
 
     private val _isInitialLoading = MutableLiveData(false)
     val isInitialLoading = _isInitialLoading
-
-
-    private val _isLoadingMore = MutableLiveData(false)
-    val isLoadingMore = _isLoadingMore
 
     private val _isRefreshing = MutableLiveData(false)
     val isRefreshing = _isRefreshing
@@ -39,7 +37,7 @@ class FeedViewModel : BaseViewModel() {
         _isInitialLoading.value = true
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getFeedList(PAGE_SIZE)
+                _feedList.value = repository.getRandomFromMock(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
@@ -49,19 +47,17 @@ class FeedViewModel : BaseViewModel() {
         }
     }
 
-    fun loadMore() {
-        if (_isLoadingMore.value == true) return
-        _isLoadingMore.value = true
-
+    fun loadMore(refreshLayout: SmartRefreshLayout) {
+        Log.d("loadmore", "loadmore")
         viewModelScope.launch {
             try {
-                val newItems = repository.getFeedList(PAGE_SIZE)
+                val newItems = repository.getRandomFromMock(PAGE_SIZE)
                 _feedList.value = (_feedList.value ?: emptyList()) + newItems
+                refreshLayout.finishLoadMore()
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
-            } finally {
-                _isLoadingMore.value = false
+                refreshLayout.finishLoadMore(false)
             }
         }
     }
@@ -73,7 +69,7 @@ class FeedViewModel : BaseViewModel() {
     fun refresh() {
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getFeedList(PAGE_SIZE)
+                _feedList.value = repository.getRandomFromMock(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
