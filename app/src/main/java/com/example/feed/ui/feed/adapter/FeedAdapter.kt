@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.core.base.BaseViewHolder
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
+import com.example.feed.ui.feed.viewholder.VideoCardViewHolder
 
 class FeedAdapter(private val onLongClick: (FeedItem) -> Unit) :
     ListAdapter<FeedItem, BaseViewHolder>(FeedDiffCallback()) {
@@ -29,6 +30,13 @@ class FeedAdapter(private val onLongClick: (FeedItem) -> Unit) :
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
+    }
+
+    override fun onViewRecycled(holder: BaseViewHolder) {
+        super.onViewRecycled(holder)
+        if (holder is VideoCardViewHolder) {
+            holder.releasePlayer()
+        }
     }
 
 }

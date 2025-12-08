@@ -66,7 +66,8 @@ class FeedRepository {
             return remoteData
         } catch (t: Throwable) {
             t.printStackTrace()
-            val localData = localDao.getAll().map { it.toItem() }.shuffled().subList(0, itemCount)
+            var localData = localDao.getAll().map { it.toItem() }.shuffled()
+            localData = localData.subList(0, itemCount.coerceAtMost(localData.size))
             if (localData.isNotEmpty()) {
                 Log.d(TAG, "get items from local cache")
                 return localData

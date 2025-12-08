@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
@@ -127,6 +128,7 @@ class FeedActivity : BaseActivity() {
         recyclerView.enableAutoPlay()
         recyclerView.enablePreload(
             context = this,
+            scope = lifecycleScope,
             getImageUrl = { if (it in feedAdapter.currentList.indices) {
                 feedAdapter.currentList[it].imageUrl
             } else {

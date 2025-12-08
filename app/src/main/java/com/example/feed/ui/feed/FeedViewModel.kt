@@ -37,7 +37,7 @@ class FeedViewModel : BaseViewModel() {
         _isInitialLoading.value = true
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getRandomFromMock(PAGE_SIZE)
+                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
@@ -51,7 +51,7 @@ class FeedViewModel : BaseViewModel() {
         Log.d("loadmore", "loadmore")
         viewModelScope.launch {
             try {
-                val newItems = repository.getRandomFromMock(PAGE_SIZE)
+                val newItems = repository.getRandomFromRemote(PAGE_SIZE)
                 _feedList.value = (_feedList.value ?: emptyList()) + newItems
                 refreshLayout.finishLoadMore()
             } catch (e: Exception) {
@@ -69,7 +69,7 @@ class FeedViewModel : BaseViewModel() {
     fun refresh() {
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getRandomFromMock(PAGE_SIZE)
+                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit

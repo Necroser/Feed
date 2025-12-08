@@ -2,6 +2,7 @@ package com.example.feed.app
 
 import android.app.Application
 import android.content.Context
+import com.example.feed.core.video.VideoCacheManager
 
 class FeedApplication : Application() {
 
@@ -12,5 +13,7 @@ class FeedApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
+
+        VideoCacheManager.init(this)
     }
 }

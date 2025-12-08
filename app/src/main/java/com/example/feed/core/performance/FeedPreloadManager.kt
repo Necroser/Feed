@@ -6,15 +6,14 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.example.feed.core.video.VideoDownloader
+import com.example.feed.core.video.VideoPreloader
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class FeedPreloadManager(
-    val context: Context,
-    val getImageUrl: (Int) -> String?,
-    val getVideoUrl: (Int) -> String?
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val getImageUrl: (Int) -> String?,
+    private val getVideoUrl: (Int) -> String?
 ) : RecyclerView.OnScrollListener() {
 
     companion object {
@@ -62,9 +61,7 @@ class FeedPreloadManager(
         }
         preloadCache.add(url)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            VideoDownloader.downloadVideo(url)
-        }
+        VideoPreloader.preloadVideo(url, scope)
     }
 
     fun clearCache() {
