@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import com.example.feed.core.video.VideoCacheManager
 
+/**
+ * Application entry
+ */
 class FeedApplication : Application() {
 
     companion object {

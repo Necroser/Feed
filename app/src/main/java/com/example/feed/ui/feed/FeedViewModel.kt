@@ -2,14 +2,14 @@ package com.example.feed.ui.feed
 
 import android.util.Log
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.feed.core.base.BaseViewModel
 import com.example.feed.data.model.FeedItem
 import com.example.feed.data.repository.FeedRepository
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
 import kotlinx.coroutines.launch
 
-class FeedViewModel : BaseViewModel() {
+class FeedViewModel : ViewModel() {
 
     companion object {
         const val PAGE_SIZE = 10
@@ -33,6 +33,9 @@ class FeedViewModel : BaseViewModel() {
         loadInitial()
     }
 
+    /**
+     * Fetch the first
+     */
     fun loadInitial() {
         _isInitialLoading.value = true
         viewModelScope.launch {
@@ -47,6 +50,9 @@ class FeedViewModel : BaseViewModel() {
         }
     }
 
+    /**
+     * Append another PAGE_SIZE chunk
+     */
     fun loadMore(refreshLayout: SmartRefreshLayout) {
         Log.d("loadmore", "loadmore")
         viewModelScope.launch {
@@ -62,10 +68,16 @@ class FeedViewModel : BaseViewModel() {
         }
     }
 
+    /**
+     * Remove a card
+     */
     fun deleteItem(item: FeedItem) {
         _feedList.value = _feedList.value?.filter { it.id != item.id }
     }
 
+    /**
+     * Pull-to-refresh
+     */
     fun refresh() {
         viewModelScope.launch {
             try {

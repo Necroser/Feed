@@ -5,11 +5,11 @@ import android.util.Log
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
-import com.example.feed.core.base.BaseActivity
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.exposure.initExposureManager
@@ -31,9 +31,9 @@ import com.scwang.smart.refresh.header.ClassicsHeader
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 /**
- * Activity to show feed items.
+ * Hosts the entire feed experience: list display, refresh/load-more, autoplay, exposure, and preload.
  */
-class FeedActivity : BaseActivity() {
+class FeedActivity : AppCompatActivity() {
 
     companion object {
         private const val SPAN_COUNT = 2
@@ -78,12 +78,18 @@ class FeedActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Registers all card delegates
+     */
     private fun registerCards() {
         CardRegistry.register(TextCardDelegate())
         CardRegistry.register(ImageCardDelegate())
         CardRegistry.register(VideoCardDelegate())
     }
 
+    /**
+     * Configures SmartRefreshLayout
+     */
     private fun initSwipeRefreshLayout() {
         refreshLayout.setOnRefreshListener {
             viewModel.refresh()
@@ -97,6 +103,9 @@ class FeedActivity : BaseActivity() {
         header.setEnableLastTime(false)
     }
 
+    /**
+     * Sets up RecyclerView: exposure, autoplay, card preloading.
+     */
     private fun initRecyclerView() {
         val layoutManager = GridLayoutManager(this, SPAN_COUNT)
         recyclerView.layoutManager = layoutManager
@@ -147,6 +156,9 @@ class FeedActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Hooks liveData to UI
+     */
     private fun observeData() {
         viewModel.isInitialLoading.observe(this) { isLoading ->
             if (isLoading) {
