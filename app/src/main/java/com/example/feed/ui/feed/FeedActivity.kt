@@ -97,7 +97,7 @@ class FeedActivity : AppCompatActivity() {
         refreshLayout.setEnableLoadMore(true)
         refreshLayout.setEnableLoadMoreWhenContentNotFull(true)
         refreshLayout.setOnLoadMoreListener {
-            viewModel.loadMore(refreshLayout)
+            viewModel.loadMore { refreshLayout.finishLoadMore(true) }
         }
         val header = findViewById<ClassicsHeader>(R.id.header)
         header.setEnableLastTime(false)

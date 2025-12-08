@@ -53,17 +53,15 @@ class FeedViewModel : ViewModel() {
     /**
      * Append another PAGE_SIZE chunk
      */
-    fun loadMore(refreshLayout: SmartRefreshLayout) {
-        Log.d("loadmore", "loadmore")
+    fun loadMore(onRefreshSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
                 val newItems = repository.getRandomFromRemote(PAGE_SIZE)
                 _feedList.value = (_feedList.value ?: emptyList()) + newItems
-                refreshLayout.finishLoadMore()
+                onRefreshSuccess()
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
-                refreshLayout.finishLoadMore(false)
             }
         }
     }
@@ -79,6 +77,7 @@ class FeedViewModel : ViewModel() {
      * Pull-to-refresh
      */
     fun refresh() {
+        _isRefreshing.value = true
         viewModelScope.launch {
             try {
                 _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)

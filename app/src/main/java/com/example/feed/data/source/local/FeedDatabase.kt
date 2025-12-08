@@ -13,6 +13,7 @@ abstract class FeedDatabase : RoomDatabase() {
 
     companion object {
 
+        @Volatile
         private var instance: FeedDatabase? = null
 
         fun getDatabase(context: Context): FeedDatabase {

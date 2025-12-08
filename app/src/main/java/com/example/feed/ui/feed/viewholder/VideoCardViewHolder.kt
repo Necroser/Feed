@@ -27,7 +27,7 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
                     val layoutParams = if (this.layoutParams != null) {
                         (((this as CardView).layoutParams) as ViewGroup.MarginLayoutParams).apply {
                             width = ViewGroup.LayoutParams.MATCH_PARENT
-                            resources.getDimensionPixelSize(R.dimen.video_card_height)
+                            height = resources.getDimensionPixelSize(R.dimen.video_card_height)
                         }
                     } else {
                         ViewGroup.MarginLayoutParams(
