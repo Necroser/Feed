@@ -10,7 +10,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
-
+/**
+ * Repository for feed items
+ */
 class FeedRepository {
 
     companion object {
@@ -28,6 +30,9 @@ class FeedRepository {
         return RemoteProvider.getImageItems(itemCount)
     }
 
+    /**
+     * Randomly mixes text/image/video cards
+     */
     suspend fun getRandomFromRemote(itemCount: Int): List<FeedItem> = coroutineScope {
         var p1 = (0..itemCount).random()
         var p2 = (0..itemCount).random()
@@ -57,7 +62,9 @@ class FeedRepository {
         return MockService.getTextItems(textCount) + MockService.getImageItems(imageCount)
     }
 
-    // using local cache strategy
+    /**
+     * using local cache strategy
+     */
     suspend fun getFeedList(itemCount: Int): List<FeedItem> {
         try {
             val remoteData = getRandomFromRemote(itemCount)
@@ -66,7 +73,8 @@ class FeedRepository {
             return remoteData
         } catch (t: Throwable) {
             t.printStackTrace()
-            val localData = localDao.getAll().map { it.toItem() }.shuffled().subList(0, itemCount)
+            var localData = localDao.getAll().map { it.toItem() }.shuffled()
+            localData = localData.subList(0, itemCount.coerceAtMost(localData.size))
             if (localData.isNotEmpty()) {
                 Log.d(TAG, "get items from local cache")
                 return localData

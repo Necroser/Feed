@@ -35,13 +35,6 @@ fun RecyclerView.clearOnExposeListener() {
 }
 
 /**
- * exclude adapter when using multiple adapters
- */
-fun RecyclerView.excludeWhenDetectExposure(adapterClass: Class<out RecyclerView.Adapter<*>>) {
-    (getTag(R.id.id_exposure_manager) as? ExposureManager)?.excludeAdapter(adapterClass)
-}
-
-/**
  * reset exposure state
  */
 fun RecyclerView.resetExposureState() {

@@ -5,16 +5,13 @@ import android.util.Log
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
-import androidx.core.util.component1
-import androidx.core.util.component2
-import androidx.recyclerview.widget.ConcatAdapter
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
-import com.example.feed.core.base.BaseActivity
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.addOnExposeListener
-import com.example.feed.core.exposure.excludeWhenDetectExposure
 import com.example.feed.core.exposure.initExposureManager
 import com.example.feed.core.exposure.resetExposureState
 import com.example.feed.core.performance.clearCardPreload
@@ -24,7 +21,6 @@ import com.example.feed.core.performance.preloadCard
 import com.example.feed.core.video.enableAutoPlay
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
-import com.example.feed.ui.feed.adapter.LoadMoreAdapter
 import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
 import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
@@ -35,27 +31,21 @@ import com.scwang.smart.refresh.header.ClassicsHeader
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 /**
- * Activity to show feed items.
+ * Hosts the entire feed experience: list display, refresh/load-more, autoplay, exposure, and preload.
  */
-class FeedActivity : BaseActivity() {
+class FeedActivity : AppCompatActivity() {
 
     companion object {
         private const val SPAN_COUNT = 2
-        private const val SPAN_SIZE_FULL = 2
-        private const val SPAN_SIZE_HALF = 1
-
         private const val PRELOAD_COUNT = 10
     }
 
     private val viewModel: FeedViewModel by viewModels()
     private val feedAdapter = FeedAdapter { showDeleteDialog(it) }
-    private val loadMoreAdapter = LoadMoreAdapter()
-    private val concatAdapter = ConcatAdapter(feedAdapter, loadMoreAdapter)
     private lateinit var recyclerView: RecyclerView
     private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var fab: FloatingActionButton
     private lateinit var loadingIndicator: LoadingIndicator
-    private var scrollToTop = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,54 +78,43 @@ class FeedActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Registers all card delegates
+     */
     private fun registerCards() {
         CardRegistry.register(TextCardDelegate())
         CardRegistry.register(ImageCardDelegate())
         CardRegistry.register(VideoCardDelegate())
     }
 
+    /**
+     * Configures SmartRefreshLayout
+     */
     private fun initSwipeRefreshLayout() {
         refreshLayout.setOnRefreshListener {
-            scrollToTop = true
-            viewModel.isRefreshing.value = true
             viewModel.refresh()
+        }
+        refreshLayout.setEnableLoadMore(true)
+        refreshLayout.setEnableLoadMoreWhenContentNotFull(true)
+        refreshLayout.setOnLoadMoreListener {
+            viewModel.loadMore { refreshLayout.finishLoadMore(true) }
         }
         val header = findViewById<ClassicsHeader>(R.id.header)
         header.setEnableLastTime(false)
     }
 
+    /**
+     * Sets up RecyclerView: exposure, autoplay, card preloading.
+     */
     private fun initRecyclerView() {
         val layoutManager = GridLayoutManager(this, SPAN_COUNT)
         recyclerView.layoutManager = layoutManager
-        recyclerView.adapter = concatAdapter
+        recyclerView.adapter = feedAdapter
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int {
-                val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(position)
-                return when (adapter) {
-                    is FeedAdapter -> adapter.currentList[position].spanSize
-                    is LoadMoreAdapter -> SPAN_SIZE_FULL
-                    else -> SPAN_SIZE_HALF
-                }
-
-            }
+            override fun getSpanSize(position: Int) = feedAdapter.currentList[position].spanSize
         }
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (viewModel.isLoadingMore.value == true) return
-                val layoutManager = recyclerView.layoutManager as GridLayoutManager
-                val lastPos = layoutManager.findLastVisibleItemPosition()
-                if (lastPos == concatAdapter.itemCount - 2) {
-                    viewModel.loadMore()
-                }
-            }
-        })
         recyclerView.initExposureManager { pos ->
-            val (adapter, _) = concatAdapter.getWrappedAdapterAndPosition(pos)
-            if (adapter is FeedAdapter) {
-                adapter.currentList[pos]
-            } else {
-                FeedItem("", 0, 0, "")
-            }
+            feedAdapter.currentList[pos]
         }
         recyclerView.addOnExposeListener(object : OnExposeListener {
             val tag = "ExposureEventTest"
@@ -155,10 +134,10 @@ class FeedActivity : BaseActivity() {
                 Log.d(tag, "item: ${item.id} disappear")
             }
         })
-        recyclerView.excludeWhenDetectExposure(LoadMoreAdapter::class.java)
         recyclerView.enableAutoPlay()
         recyclerView.enablePreload(
             context = this,
+            scope = lifecycleScope,
             getImageUrl = { if (it in feedAdapter.currentList.indices) {
                 feedAdapter.currentList[it].imageUrl
             } else {
@@ -175,18 +154,11 @@ class FeedActivity : BaseActivity() {
             preload(R.layout.item_feed_image, PRELOAD_COUNT, recyclerView)
             preload(R.layout.item_feed_video, PRELOAD_COUNT, recyclerView)
         }
-        concatAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                checkLoadMore()
-            }
-
-            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-                checkLoadMore()
-            }
-        })
-
     }
 
+    /**
+     * Hooks liveData to UI
+     */
     private fun observeData() {
         viewModel.isInitialLoading.observe(this) { isLoading ->
             if (isLoading) {
@@ -201,15 +173,7 @@ class FeedActivity : BaseActivity() {
 
         }
         viewModel.feedList.observe(this) { feedItems ->
-            feedAdapter.submitList(feedItems) {
-                if (scrollToTop) {
-                    recyclerView.scrollToPosition(0)
-                    scrollToTop = false
-                }
-            }
-        }
-        viewModel.isLoadingMore.observe(this) { isLoadingMore ->
-            loadMoreAdapter.setLoadingMore(isLoadingMore)
+            feedAdapter.submitList(feedItems)
         }
         viewModel.isRefreshing.observe(this) { isRefreshing ->
             if (isRefreshing) {
@@ -248,15 +212,5 @@ class FeedActivity : BaseActivity() {
                 finish()
             }
             .show()
-    }
-
-    private fun checkLoadMore() {
-        if (viewModel.isLoadingMore.value == true) {
-            return
-        }
-
-        if (recyclerView.canScrollVertically(1)) {
-            viewModel.loadMore()
-        }
     }
 }

@@ -4,14 +4,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import android.widget.VideoView
 import androidx.cardview.widget.CardView
-import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.feed.R
 import com.example.feed.core.base.BaseViewHolder
 import com.example.feed.core.performance.inflate
-import com.example.feed.core.video.VideoDownloader
+import com.example.feed.core.video.VideoCacheManager
 import com.example.feed.core.video.VideoPlayable
 import com.example.feed.data.model.FeedItem
 
@@ -25,7 +27,7 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
                     val layoutParams = if (this.layoutParams != null) {
                         (((this as CardView).layoutParams) as ViewGroup.MarginLayoutParams).apply {
                             width = ViewGroup.LayoutParams.MATCH_PARENT
-                            resources.getDimensionPixelSize(R.dimen.video_card_height)
+                            height = resources.getDimensionPixelSize(R.dimen.video_card_height)
                         }
                     } else {
                         ViewGroup.MarginLayoutParams(
@@ -47,30 +49,46 @@ class VideoCardViewHolder(itemView: View) : BaseViewHolder(itemView), VideoPlaya
 
     private val tvTitle = itemView.findViewById<TextView>(R.id.tv_video_title)
     private val tvDescription = itemView.findViewById<TextView>(R.id.tv_video_description)
-    private val player = itemView.findViewById<VideoView>(R.id.video_player)
+    private val playerView = itemView.findViewById<PlayerView>(R.id.video_player)
+    private var exoPlayer: ExoPlayer? = null
 
     override fun bind(item: FeedItem) {
         tvTitle.text = item.title
         tvDescription.text = item.content
-        item.videoUrl?.let { url ->
-            if (VideoDownloader.isCached(url)) {
-                player.setVideoPath(VideoDownloader.getCacheFile(url).path)
-            } else {
-                player.setVideoURI(item.videoUrl.toUri())
-            }
+        item.videoUrl?.let {
+            initPlayer(it)
         }
     }
 
     override fun play() {
-        player.start()
+        exoPlayer?.play()
     }
 
     override fun pause() {
-        player.pause()
+        exoPlayer?.pause()
     }
 
-    override fun getPlayerView(): VideoView = player
+    override fun getPlayerView(): PlayerView = playerView
 
-    override fun isPlaying(): Boolean = player.isPlaying
+    override fun isPlaying(): Boolean = exoPlayer?.isPlaying ?: false
+
+    private fun initPlayer(url: String) {
+        if (exoPlayer == null) {
+            val mediaSourceFactory = DefaultMediaSourceFactory(VideoCacheManager.getCacheDataSourceFactory())
+            exoPlayer = ExoPlayer.Builder(itemView.context)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build()
+            playerView.player = exoPlayer
+        }
+
+        exoPlayer!!.setMediaItem(MediaItem.fromUri(url))
+        exoPlayer!!.prepare()
+    }
+
+    fun releasePlayer() {
+        exoPlayer?.release()
+        exoPlayer = null
+        playerView.player = null
+    }
 
 }
