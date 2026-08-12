@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Feed"
 include(":app")
+include(":card-annotation")
+include(":card-processor")
  
