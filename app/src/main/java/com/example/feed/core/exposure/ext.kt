@@ -40,3 +40,17 @@ fun RecyclerView.clearOnExposeListener() {
 fun RecyclerView.resetExposureState() {
     (getTag(R.id.id_exposure_manager) as? ExposureManager)?.resetState()
 }
+
+/**
+ * 暂停有效曝光计时（页面进入后台时调用）
+ */
+fun RecyclerView.pauseExposure() {
+    (getTag(R.id.id_exposure_manager) as? ExposureManager)?.onPause()
+}
+
+/**
+ * 恢复有效曝光计时（页面回到前台时调用）
+ */
+fun RecyclerView.resumeExposure() {
+    (getTag(R.id.id_exposure_manager) as? ExposureManager)?.onResume()
+}

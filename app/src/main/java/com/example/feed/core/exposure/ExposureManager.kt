@@ -13,7 +13,8 @@ import com.example.feed.data.model.FeedItem
  */
 class ExposureManager(
     val recyclerView: RecyclerView,
-    private val itemFetcher: (Int) -> FeedItem
+    private val itemFetcher: (Int) -> FeedItem,
+    private val validExposureTracker: ValidExposureTracker = ValidExposureTracker(),
 ) : RecyclerView.OnScrollListener() {
 
     companion object {
@@ -57,6 +58,22 @@ class ExposureManager(
 
     fun resetState() {
         stateCache.clear()
+        validExposureTracker.reset()
+    }
+
+    /**
+     * 页面进入后台时调用，暂停有效曝光计时，避免后台时间被计入停留时长。
+     */
+    fun onPause() {
+        validExposureTracker.pause(System.currentTimeMillis())
+    }
+
+    /**
+     * 页面回到前台时调用，恢复有效曝光计时并立即重新检测一次。
+     */
+    fun onResume() {
+        validExposureTracker.resume(System.currentTimeMillis())
+        triggerDetect()
     }
 
     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -80,6 +97,8 @@ class ExposureManager(
 
         // do expose event
         val currentPositions = mutableSetOf<Int>()
+        // 满足有效曝光面积阈值的卡片集合，交给 ValidExposureTracker 判定停留时长
+        val validAreaItemIds = mutableSetOf<String>()
         for (pos in firstPos..lastPos) {
             val itemView = layoutManager.findViewByPosition(pos) ?: continue
             val ratio = calcVisibleRatio(itemView)
@@ -101,10 +120,23 @@ class ExposureManager(
                     doEvent(item, ON_EXPOSE)
                 }
             }
+            if (ratio >= validExposureTracker.areaThreshold) {
+                validAreaItemIds.add(item.id)
+            }
             stateCache[item.id]?.let {
                 setDebug(pos, itemView, recyclerView, it)
             }
             currentPositions.add(pos)
+        }
+
+        // 有效曝光判定（面积达标 + 停留时长达标 + 去重）
+        val validExposures = validExposureTracker.update(validAreaItemIds, System.currentTimeMillis())
+        for ((id, duration) in validExposures) {
+            val pos = currentPositions.firstOrNull { itemFetcher(it).id == id } ?: continue
+            val item = itemFetcher(pos)
+            for (listener in mListeners) {
+                listener.onValidExpose(item, duration)
+            }
         }
 
         // do disappear event
@@ -117,12 +149,18 @@ class ExposureManager(
         }
     }
 
+    /**
+     * 计算卡片可见面积比 = 可见区域面积 / 卡片总面积。
+     * 相比只计算高度，同时考虑宽度，双列（GridLayoutManager）场景下更精确。
+     */
     private fun calcVisibleRatio(view: View): Float {
         val visibleRect = Rect()
-        if (!view.getGlobalVisibleRect(visibleRect) || view.height == 0) {
+        val totalArea = view.width.toLong() * view.height.toLong()
+        if (!view.getGlobalVisibleRect(visibleRect) || totalArea == 0L) {
             return 0f
         }
-        return visibleRect.height().toFloat() / view.height
+        val visibleArea = visibleRect.width().toLong() * visibleRect.height().toLong()
+        return (visibleArea.toFloat() / totalArea).coerceIn(0f, 1f)
     }
 
     private fun doEvent(item: FeedItem, event: Int) {
