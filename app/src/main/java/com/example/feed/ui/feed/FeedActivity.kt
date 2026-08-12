@@ -3,6 +3,7 @@ package com.example.feed.ui.feed
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -13,7 +14,10 @@ import com.example.feed.R
 import com.example.feed.core.exposure.OnExposeListener
 import com.example.feed.core.exposure.addOnExposeListener
 import com.example.feed.core.exposure.initExposureManager
+import com.example.feed.core.exposure.pauseExposure
 import com.example.feed.core.exposure.resetExposureState
+import com.example.feed.core.exposure.resumeExposure
+import com.example.feed.core.metrics.FrameMetricsMonitor
 import com.example.feed.core.performance.clearCardPreload
 import com.example.feed.core.performance.clearPreloadCache
 import com.example.feed.core.performance.enablePreload
@@ -21,9 +25,6 @@ import com.example.feed.core.performance.preloadCard
 import com.example.feed.core.video.enableAutoPlay
 import com.example.feed.data.model.FeedItem
 import com.example.feed.ui.feed.adapter.FeedAdapter
-import com.example.feed.ui.feed.adapter.delegate.ImageCardDelegate
-import com.example.feed.ui.feed.adapter.delegate.TextCardDelegate
-import com.example.feed.ui.feed.adapter.delegate.VideoCardDelegate
 import com.example.feed.ui.feed.adapter.registry.CardRegistry
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.loadingindicator.LoadingIndicator
@@ -42,6 +43,7 @@ class FeedActivity : AppCompatActivity() {
 
     private val viewModel: FeedViewModel by viewModels()
     private val feedAdapter = FeedAdapter { showDeleteDialog(it) }
+    private val frameMetricsMonitor by lazy { FrameMetricsMonitor(this) }
     private lateinit var recyclerView: RecyclerView
     private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var fab: FloatingActionButton
@@ -64,6 +66,16 @@ class FeedActivity : AppCompatActivity() {
         recyclerView.clearCardPreload()
     }
 
+    override fun onStart() {
+        super.onStart()
+        recyclerView.resumeExposure()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        recyclerView.pauseExposure()
+    }
+
     private fun initViews() {
         recyclerView = findViewById(R.id.feed_recycler_view)
         fab = findViewById(R.id.fab)
@@ -76,15 +88,32 @@ class FeedActivity : AppCompatActivity() {
             feedAdapter.isDebugMode = !feedAdapter.isDebugMode
             feedAdapter.notifyDataSetChanged()
         }
+        // 长按 FAB 开始/停止帧率采样，用于量化滚动性能（结果输出到 Logcat: FrameMetricsMonitor）
+        fab.setOnLongClickListener {
+            if (frameMetricsMonitor.isMonitoring()) {
+                val stats = frameMetricsMonitor.stop()
+                Toast.makeText(
+                    this,
+                    stats?.let { "采样结束: 卡顿率 ${"%.1f".format(it.jankRate)}%, P90 ${"%.1f".format(it.p90Ms)}ms" }
+                        ?: "采样结束",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                frameMetricsMonitor.start("scroll")
+                Toast.makeText(this, "开始帧率采样，滚动列表后再次长按结束", Toast.LENGTH_SHORT).show()
+            }
+            true
+        }
     }
 
     /**
-     * Registers all card delegates
+     * 注册全部卡片 Delegate。
+     *
+     * 卡片通过 @FeedCard 注解声明，由 KSP 在编译期生成注册代码，
+     * 这里一行 autoRegister() 即完成全部注册，新增卡片类型无需改动此处。
      */
     private fun registerCards() {
-        CardRegistry.register(TextCardDelegate())
-        CardRegistry.register(ImageCardDelegate())
-        CardRegistry.register(VideoCardDelegate())
+        CardRegistry.autoRegister()
     }
 
     /**
@@ -132,6 +161,11 @@ class FeedActivity : AppCompatActivity() {
 
             override fun onDisappear(item: FeedItem) {
                 Log.d(tag, "item: ${item.id} disappear")
+            }
+
+            override fun onValidExpose(item: FeedItem, durationMs: Long) {
+                // 有效曝光：面积达标且停留时长达标，通常在此处上报埋点
+                Log.d(tag, "item: ${item.id} VALID exposed, stayed ${durationMs}ms")
             }
         })
         recyclerView.enableAutoPlay()
