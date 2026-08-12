@@ -63,6 +63,20 @@ class FeedRepository {
     }
 
     /**
+     * Remote-first loading with a local Mock fallback, so the feed can always
+     * show something even when the network (fakerapi.it) is unavailable.
+     */
+    suspend fun getFeedOrDefault(itemCount: Int): List<FeedItem> {
+        return try {
+            getRandomFromRemote(itemCount)
+        } catch (t: Throwable) {
+            t.printStackTrace()
+            Log.w(TAG, "remote load failed, fallback to local mock")
+            getRandomFromMock(itemCount)
+        }
+    }
+
+    /**
      * using local cache strategy
      */
     suspend fun getFeedList(itemCount: Int): List<FeedItem> {

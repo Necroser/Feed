@@ -40,7 +40,7 @@ class FeedViewModel : ViewModel() {
         _isInitialLoading.value = true
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+                _feedList.value = repository.getFeedOrDefault(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
@@ -56,7 +56,7 @@ class FeedViewModel : ViewModel() {
     fun loadMore(onRefreshSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
-                val newItems = repository.getRandomFromRemote(PAGE_SIZE)
+                val newItems = repository.getFeedOrDefault(PAGE_SIZE)
                 _feedList.value = (_feedList.value ?: emptyList()) + newItems
                 onRefreshSuccess()
             } catch (e: Exception) {
@@ -80,7 +80,7 @@ class FeedViewModel : ViewModel() {
         _isRefreshing.value = true
         viewModelScope.launch {
             try {
-                _feedList.value = repository.getRandomFromRemote(PAGE_SIZE)
+                _feedList.value = repository.getFeedOrDefault(PAGE_SIZE)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _errorEvent.value = Unit
